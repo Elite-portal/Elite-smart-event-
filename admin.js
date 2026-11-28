@@ -116,3 +116,42 @@ auth.onAuthStateChanged(function (user) {
 });
 
 document.getElementById("refreshBtn").addEventListener("click", loadGuests);
+const eventFields = ["eventName", "date", "venue", "mapLink", "parking", "dressCode", "wifi", "announcement", "timetable"];
+const saveEventBtn = document.getElementById("saveEventBtn");
+const eventResult = document.getElementById("eventResult");
+
+async function loadEventForm() {
+  try {
+    const doc = await db.collection("event").doc("details").get();
+    if (doc.exists) {
+      const e = doc.data();
+      eventFields.forEach(function (f) {
+        document.getElementById("ev_" + f).value = e[f] || "";
+      });
+    }
+  } catch (error) {
+    eventResult.textContent = "Error: " + error.message;
+  }
+}
+
+saveEventBtn.addEventListener("click", async function () {
+  const data = {};
+  eventFields.forEach(function (f) {
+    data[f] = document.getElementById("ev_" + f).value.trim();
+  });
+
+  eventResult.textContent = "Saving...";
+
+  try {
+    await db.collection("event").doc("details").set(data);
+    eventResult.textContent = "Event details saved.";
+  } catch (error) {
+    eventResult.textContent = "Error: " + error.message;
+  }
+});
+
+auth.onAuthStateChanged(function (user) {
+  if (user) {
+    loadEventForm();
+  }
+});

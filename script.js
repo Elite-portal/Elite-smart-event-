@@ -4,8 +4,70 @@ const guestPhone = document.getElementById("guestPhone");
 const result = document.getElementById("result");
 const arriveBtn = document.getElementById("arriveBtn");
 const arriveResult = document.getElementById("arriveResult");
+const eventCard = document.getElementById("eventCard");
+const eventBody = document.getElementById("eventBody");
 
 let currentPhone = "";
+
+function addLine(label, text) {
+  if (!text) {
+    return;
+  }
+  const p = document.createElement("p");
+  p.textContent = label + ": " + text;
+  eventBody.appendChild(p);
+}
+
+async function loadEvent() {
+  eventBody.innerHTML = "";
+
+  try {
+    const doc = await db.collection("event").doc("details").get();
+            if (!doc.exists) {
+      eventCard.style.display = "none";
+      return;
+            }
+    const e = doc.data();
+
+    const title = document.createElement("h2");
+    title.textContent = e.eventName || "Event Details";
+    eventBody.appendChild(title);
+
+    addLine("Date", e.date);
+    addLine("Announcement", e.announcement);
+    addLine("Venue", e.venue);
+
+    if (e.mapLink && e.mapLink.startsWith("http")) {
+      const p = document.createElement("p");
+      const a = document.createElement("a");
+      a.href = e.mapLink;
+      a.textContent = "Open map";
+      a.target = "_blank";
+      a.style.color = "#D6AD68";
+      p.appendChild(a);
+      eventBody.appendChild(p);
+    }
+
+    addLine("Parking", e.parking);
+    addLine("Dress code", e.dressCode);
+    addLine("Wi-Fi", e.wifi);
+
+    if (e.timetable) {
+      const h = document.createElement("h2");
+      h.textContent = "Timetable";
+      eventBody.appendChild(h);
+      e.timetable.split("|").forEach(function (item) {
+        const p = document.createElement("p");
+        p.textContent = item.trim();
+        eventBody.appendChild(p);
+      });
+    }
+
+    eventCard.style.display = "block";
+      } catch (error) {
+    eventCard.style.display = "none";
+  }
+}
 
 function showArrival(g) {
   if (g.arrived) {
@@ -23,6 +85,7 @@ findBtn.addEventListener("click", async function () {
 
   arriveBtn.style.display = "none";
   arriveResult.textContent = "";
+  eventCard.style.display = "none";
 
   if (name === "" || phone === "") {
     result.textContent = "Please enter your name and phone number.";
@@ -46,6 +109,7 @@ findBtn.addEventListener("click", async function () {
       currentPhone = phone;
       result.textContent = "Welcome, " + found.name + "! Your seat is " + found.seat + " at " + found.table + ".";
       showArrival(found);
+      loadEvent();
     } else {
       result.textContent = "Sorry, we could not find you. Please check your name and phone number.";
     }
