@@ -1,5 +1,6 @@
 const params = new URLSearchParams(window.location.search);
-const eventId = params.get("event");
+const DEFAULT_EVENT = "mary-john-s-wedding-8gbb";
+const eventId = params.get("event") || DEFAULT_EVENT;
 
 function eventRef() {
   return db.collection("events").doc(eventId);
@@ -222,3 +223,25 @@ galleryBtn.addEventListener("click", async function () {
     galleryResult.textContent = "Could not load photos.";
   }
 });
+async function loadBackground() {
+  if (!eventId) {
+    return;
+  }
+
+  try {
+    const doc = await eventRef().get();
+    if (doc.exists && doc.data().cover) {
+      const style = document.body.style;
+      style.backgroundImage = "linear-gradient(rgba(23,23,23,0.7), rgba(23,23,23,0.7)), url('" + doc.data().cover + "')";
+      style.backgroundSize = "cover";
+      style.backgroundPosition = "center";
+      style.backgroundRepeat = "no-repeat";
+      style.backgroundAttachment = "fixed";
+      style.minHeight = "100vh";
+    }
+  } catch (error) {
+    // no cover photo, keep the plain dark background
+  }
+}
+
+loadBackground();

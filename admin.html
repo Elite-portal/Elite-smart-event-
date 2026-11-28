@@ -64,6 +64,12 @@
 
       <div class="card">
         <h2>Event Details</h2>
+                <p>Cover photo (background of the guest page):</p>
+        <input type="file" id="coverInput" accept="image/*">
+        <button id="saveCoverBtn">Save Cover Photo</button>
+        <button id="removeCoverBtn" style="margin-top:10px">Remove Cover Photo</button>
+        <p id="coverResult"></p>
+        <img id="coverPreview" style="width:100%; border-radius:8px; margin-bottom:20px; display:none">
         <input type="text" id="ev_eventName" placeholder="Event name">
         <input type="text" id="ev_date" placeholder="Date (e.g. Saturday, 12 December 2026)">
         <input type="text" id="ev_venue" placeholder="Venue">

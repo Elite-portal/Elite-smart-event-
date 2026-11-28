@@ -378,3 +378,63 @@ auth.onAuthStateChanged(function (user) {
     adminArea.style.display = "none";
   }
 });
+/* ---------- Cover photo ---------- */
+
+async function loadCover() {
+  const preview = document.getElementById("coverPreview");
+  try {
+    const doc = await eventRef().get();
+    if (doc.exists && doc.data().cover) {
+      preview.src = doc.data().cover;
+      preview.style.display = "block";
+    } else {
+      preview.style.display = "none";
+    }
+  } catch (error) {
+    document.getElementById("coverResult").textContent = "Error: " + error.message;
+  }
+}
+
+document.getElementById("saveCoverBtn").addEventListener("click", async function () {
+  const coverInput = document.getElementById("coverInput");
+  const coverResult = document.getElementById("coverResult");
+  const file = coverInput.files[0];
+
+  if (!file) {
+    coverResult.textContent = "Please choose a photo first.";
+    return;
+  }
+
+  coverResult.textContent = "Saving...";
+
+  try {
+    const dataUrl = await resizeImage(file, 1000);
+    if (dataUrl.length > 700000) {
+      coverResult.textContent = "This photo is too large. Try another one.";
+      return;
+    }
+    await eventRef().set({ cover: dataUrl }, { merge: true });
+    coverResult.textContent = "Cover photo saved.";
+    coverInput.value = "";
+    loadCover();
+  } catch (error) {
+    coverResult.textContent = "Error: " + error.message;
+  }
+});
+
+document.getElementById("removeCoverBtn").addEventListener("click", async function () {
+  const coverResult = document.getElementById("coverResult");
+  try {
+    await eventRef().update({ cover: firebase.firestore.FieldValue.delete() });
+    coverResult.textContent = "Cover photo removed.";
+    loadCover();
+  } catch (error) {
+    coverResult.textContent = "Error: " + error.message;
+  }
+});
+
+auth.onAuthStateChanged(function (user) {
+  if (user && eventId) {
+    loadCover();
+  }
+});
