@@ -19,14 +19,15 @@ addBtn.addEventListener("click", async function () {
   adminResult.textContent = "Saving...";
 
   try {
-    const existing = await db.collection("guests").where("phone", "==", phone).get();
+        const ref = db.collection("guests").doc(phone);
+    const existing = await ref.get();
 
-    if (!existing.empty) {
+    if (existing.exists) {
       adminResult.textContent = "A guest with this phone number already exists.";
       return;
     }
 
-    await db.collection("guests").add({
+    await ref.set({
       name: name,
       phone: phone,
       seat: Number(seat),
@@ -62,4 +63,46 @@ async function loadGuests() {
   }
 }
 
-loadGuests();
+const auth = firebase.auth();
+const loginArea = document.getElementById("loginArea");
+const adminArea = document.getElementById("adminArea");
+const loginEmail = document.getElementById("loginEmail");
+const loginPassword = document.getElementById("loginPassword");
+const loginBtn = document.getElementById("loginBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const loginResult = document.getElementById("loginResult");
+
+loginBtn.addEventListener("click", async function () {
+  const email = loginEmail.value.trim();
+  const password = loginPassword.value;
+
+  if (email === "" || password === "") {
+    loginResult.textContent = "Please enter your email and password.";
+    return;
+  }
+
+  loginResult.textContent = "Signing in...";
+
+  try {
+    await auth.signInWithEmailAndPassword(email, password);
+    loginPassword.value = "";
+    loginResult.textContent = "";
+  } catch (error) {
+    loginResult.textContent = "Login failed. Check your email and password.";
+  }
+});
+
+logoutBtn.addEventListener("click", function () {
+  auth.signOut();
+});
+
+auth.onAuthStateChanged(function (user) {
+  if (user) {
+    loginArea.style.display = "none";
+    adminArea.style.display = "block";
+    loadGuests();
+  } else {
+    loginArea.style.display = "block";
+    adminArea.style.display = "none";
+  }
+});

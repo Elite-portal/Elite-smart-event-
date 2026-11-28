@@ -10,23 +10,39 @@
   <h1>ELITE</h1>
   <p>Organiser Page</p>
 
-  <div class="card">
-    <h2>Add Guest</h2>
-    <input type="text" id="newName" placeholder="Guest full name">
-    <input type="tel" id="newPhone" placeholder="Guest phone number">
-    <input type="number" id="newSeat" placeholder="Seat number">
-    <input type="text" id="newTable" placeholder="Table (e.g. Table 1)">
-    <button id="addBtn">Add Guest</button>
-    <p id="adminResult"></p>
+  <div id="loginArea" class="card">
+    <h2>Organiser Login</h2>
+    <input type="email" id="loginEmail" placeholder="Email">
+    <input type="password" id="loginPassword" placeholder="Password">
+    <button id="loginBtn">Log In</button>
+    <p id="loginResult"></p>
   </div>
 
+  <div id="adminArea" style="display:none">
     <div class="card">
-    <h2>Guest List</h2>
-    <p id="guestCount"></p>
-    <div id="guestList"></div>
+      <h2>Add Guest</h2>
+      <input type="text" id="newName" placeholder="Guest full name">
+      <input type="tel" id="newPhone" placeholder="Guest phone number">
+      <input type="number" id="newSeat" placeholder="Seat number">
+      <input type="text" id="newTable" placeholder="Table (e.g. Table 1)">
+      <button id="addBtn">Add Guest</button>
+      <p id="adminResult"></p>
     </div>
+
+    <div class="card">
+      <h2>Guest List</h2>
+      <p id="guestCount"></p>
+      <div id="guestList"></div>
+    </div>
+
+    <div class="card">
+      <button id="logoutBtn">Log Out</button>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="firebase-config.js"></script>
   <script src="admin.js"></script>
 </body>

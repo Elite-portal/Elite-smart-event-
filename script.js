@@ -15,15 +15,15 @@ findBtn.addEventListener("click", async function () {
   result.textContent = "Searching...";
 
   try {
-    const snapshot = await db.collection("guests").where("phone", "==", phone).get();
+        const doc = await db.collection("guests").doc(phone).get();
 
     let found = null;
-    snapshot.forEach(function (doc) {
+    if (doc.exists) {
       const g = doc.data();
       if (g.name.toLowerCase() === name.toLowerCase()) {
         found = g;
       }
-    });
+    }
 
     if (found) {
       result.textContent = "Welcome, " + found.name + "! Your seat is " + found.seat + " at " + found.table + ".";
