@@ -20,7 +20,7 @@ function tableId(t) {
   return t.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
 }
 
-const eventFields = ["eventName", "date", "venue", "mapLink", "parking", "dressCode", "wifi", "announcement", "timetable"];
+const eventFields = ["eventName", "date", "venue", "mapLink", "parking", "dressCode", "wifi", "announcement", "timetable", "welcomeLine", "welcomeNote"];
 
 /* ---------- Events list ---------- */
 
@@ -515,5 +515,208 @@ document.getElementById("bulkBtn").addEventListener("click", async function () {
     rebuildTables();
   } catch (error) {
     bulkResult.textContent = "Error: " + error.message;
+  }
+});
+/* ---------- Wishes ---------- */
+
+async function loadAdminWishes() {
+  const box = document.getElementById("adminWishes");
+
+  try {
+    const snapshot = await eventRef().collection("wishes").orderBy("createdAt", "desc").limit(100).get();
+    box.innerHTML = "";
+
+    if (snapshot.empty) {
+      box.textContent = "No wishes yet.";
+      return;
+    }
+
+    snapshot.forEach(function (doc) {
+      const w = doc.data();
+      const row = document.createElement("div");
+      row.style.marginBottom = "14px";
+
+      const p = document.createElement("p");
+      p.textContent = w.message + " — " + w.name;
+      row.appendChild(p);
+
+      const delBtn = document.createElement("button");
+      delBtn.textContent = "Delete Wish";
+      delBtn.addEventListener("click", async function () {
+        if (!confirm("Delete this wish?")) {
+          return;
+        }
+        try {
+          await eventRef().collection("wishes").doc(doc.id).delete();
+          loadAdminWishes();
+        } catch (error) {
+          box.textContent = "Error: " + error.message;
+        }
+      });
+      row.appendChild(delBtn);
+
+      box.appendChild(row);
+    });
+  } catch (error) {
+    box.textContent = "Error: " + error.message;
+  }
+}
+
+async function getAllWishesText() {
+  const eventDoc = await eventRef().get();
+  const eventName = eventDoc.exists ? (eventDoc.data().eventName || "") : "";
+  const snapshot = await eventRef().collection("wishes").orderBy("createdAt", "asc").get();
+
+  if (snapshot.empty) {
+    return "";
+  }
+
+  let text = "Wishes for " + eventName + "\n\n";
+  let n = 0;
+  snapshot.forEach(function (doc) {
+    n++;
+    const w = doc.data();
+    text += n + ". " + w.message + "\n   — " + w.name + "\n\n";
+  });
+  return text;
+}
+
+document.getElementById("copyWishesBtn").addEventListener("click", async function () {
+  const msg = document.getElementById("wishesMsg");
+  try {
+    const text = await getAllWishesText();
+    if (text === "") {
+      msg.textContent = "There are no wishes to copy yet.";
+      return;
+    }
+    await navigator.clipboard.writeText(text);
+    msg.textContent = "Copied. Paste it into WhatsApp, a message or an email.";
+  } catch (error) {
+    msg.textContent = "Could not copy. Try the download button instead.";
+  }
+});
+
+document.getElementById("downloadWishesBtn").addEventListener("click", async function () {
+  const msg = document.getElementById("wishesMsg");
+  try {
+    const text = await getAllWishesText();
+    if (text === "") {
+      msg.textContent = "There are no wishes to download yet.";
+      return;
+    }
+    const blob = new Blob([text], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "wishes.txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    msg.textContent = "Wishes file downloaded.";
+  } catch (error) {
+    msg.textContent = "Error: " + error.message;
+  }
+});
+
+auth.onAuthStateChanged(function (user) {
+  if (user && eventId) {
+    loadAdminWishes();
+  }
+});
+/* ---------- Guest requests ---------- */
+
+let requestsUnsubscribe = null;
+
+function watchRequests() {
+  if (requestsUnsubscribe) {
+    requestsUnsubscribe();
+  }
+
+  const list = document.getElementById("requestList");
+  const count = document.getElementById("requestCount");
+
+  requestsUnsubscribe = eventRef().collection("requests").orderBy("createdAt", "desc").limit(50).onSnapshot(function (snapshot) {
+    list.innerHTML = "";
+    let open = 0;
+
+    snapshot.forEach(function (doc) {
+      const r = doc.data();
+      if (r.status !== "resolved") {
+        open++;
+      }
+
+      const row = document.createElement("div");
+      row.style.marginBottom = "18px";
+      row.style.opacity = r.status === "resolved" ? "0.5" : "1";
+
+      const p = document.createElement("p");
+      p.textContent = r.name + " (" + r.table + ", seat " + r.seat + "): " + r.message + " [" + r.status + "]";
+      row.appendChild(p);
+
+      if (r.status === "open") {
+        const seenBtn = document.createElement("button");
+        seenBtn.textContent = "Seen";
+        seenBtn.style.width = "48%";
+        seenBtn.style.marginRight = "4%";
+        seenBtn.addEventListener("click", function () {
+          doc.ref.update({ status: "seen" });
+        });
+        row.appendChild(seenBtn);
+      }
+
+      if (r.status !== "resolved") {
+        const doneBtn = document.createElement("button");
+        doneBtn.textContent = "Resolved";
+        doneBtn.style.width = r.status === "open" ? "48%" : "100%";
+        doneBtn.addEventListener("click", function () {
+          doc.ref.update({ status: "resolved" });
+        });
+        row.appendChild(doneBtn);
+      }
+
+      list.appendChild(row);
+    });
+
+    count.textContent = open === 0 ? "No open requests." : "Open requests: " + open;
+  }, function (error) {
+    count.textContent = "Error: " + error.message;
+  });
+}
+
+auth.onAuthStateChanged(function (user) {
+  if (user && eventId) {
+    watchRequests();
+  }
+});
+/* ---------- Navigation menu ---------- */
+
+const adminTabs = {
+  home: [document.getElementById("eventTitle").closest(".card"), document.getElementById("logoutBtn").closest(".card")],
+  guests: [document.getElementById("addBtn").closest(".card"), document.getElementById("guestList").closest(".card")],
+    photos: [document.getElementById("uploadPhotoBtn").closest(".card")],
+  design: [document.getElementById("saveThemeBtn").closest(".card")]
+};
+
+function applyAdminTab(name) {
+  Object.keys(adminTabs).forEach(function (key) {
+    adminTabs[key].forEach(function (el) {
+      el.classList.toggle("tab-hidden", key !== name);
+    });
+  });
+}
+
+const adminNav = createNav([
+  { id: "home", label: "Home" },
+  { id: "guests", label: "Guests" },
+  { id: "event", label: "Event" },
+  { id: "photos", label: "Photos" },
+  { label: "Events", href: "admin.html" }
+], applyAdminTab);
+
+auth.onAuthStateChanged(function (user) {
+  if (user && eventId) {
+    adminNav.show();
+    adminNav.select("home");
+  } else {
+    adminNav.hide();
   }
 });
