@@ -438,3 +438,82 @@ auth.onAuthStateChanged(function (user) {
     loadCover();
   }
 });
+/* ---------- Bulk import ---------- */
+
+document.getElementById("bulkBtn").addEventListener("click", async function () {
+  const bulkInput = document.getElementById("bulkInput");
+  const bulkResult = document.getElementById("bulkResult");
+  const lines = bulkInput.value.split("\n");
+  const toAdd = [];
+  const problems = [];
+  const seenPhones = {};
+
+  lines.forEach(function (line, index) {
+    if (line.trim() === "") {
+      return;
+    }
+
+    const parts = line.split(/[,\t]/).map(function (p) {
+      return p.trim();
+    });
+    const name = parts[0];
+    const phone = (parts[1] || "").replace(/\s+/g, "");
+    const seat = parts[2];
+    const table = parts[3];
+
+    if (parts.length < 4 || !name || !phone || !seat || isNaN(Number(seat)) || !table) {
+      problems.push("Line " + (index + 1) + " is not complete.");
+      return;
+    }
+
+    if (seenPhones[phone]) {
+      problems.push("Line " + (index + 1) + ": phone " + phone + " is repeated in your list.");
+      return;
+    }
+
+    seenPhones[phone] = true;
+    toAdd.push({ name: name, phone: phone, seat: Number(seat), table: table });
+  });
+
+  if (toAdd.length === 0) {
+    bulkResult.textContent = problems.length ? problems.join(" ") : "Please paste your guest list first.";
+    return;
+  }
+
+  bulkResult.textContent = "Importing...";
+
+  try {
+    const existing = await eventRef().collection("guests").get();
+    const existingPhones = {};
+    existing.forEach(function (doc) {
+      existingPhones[doc.id] = true;
+    });
+
+    const fresh = toAdd.filter(function (g) {
+      if (existingPhones[g.phone]) {
+        problems.push("Phone " + g.phone + " (" + g.name + ") already exists, skipped.");
+        return false;
+      }
+      return true;
+    });
+
+    for (let i = 0; i < fresh.length; i += 400) {
+      const batch = db.batch();
+      fresh.slice(i, i + 400).forEach(function (g) {
+        batch.set(eventRef().collection("guests").doc(g.phone), g);
+      });
+      await batch.commit();
+    }
+
+    bulkResult.textContent = fresh.length + " guest(s) imported." + (problems.length ? " Notes: " + problems.join(" ") : "");
+
+    if (problems.length === 0) {
+      bulkInput.value = "";
+    }
+
+    loadGuests();
+    rebuildTables();
+  } catch (error) {
+    bulkResult.textContent = "Error: " + error.message;
+  }
+});
