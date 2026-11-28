@@ -192,3 +192,89 @@ async function rebuildTables() {
 }
 
 document.getElementById("rebuildBtn").addEventListener("click", rebuildTables);
+function resizeImage(file, maxSize) {
+  return new Promise(function (resolve, reject) {
+    const reader = new FileReader();
+    reader.onerror = function () {
+      reject(new Error("Could not read the photo."));
+    };
+    reader.onload = function () {
+      const img = new Image();
+      img.onerror = function () {
+        reject(new Error("This file is not a valid image."));
+      };
+      img.onload = function () {
+        let w = img.width;
+        let h = img.height;
+        if (w > h && w > maxSize) {
+          h = Math.round(h * maxSize / w);
+          w = maxSize;
+        } else if (h >= w && h > maxSize) {
+          w = Math.round(w * maxSize / h);
+          h = maxSize;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.7));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function loadAdminPhotos() {
+  const box = document.getElementById("photoPreview");
+  try {
+    const snapshot = await db.collection("gallery").orderBy("createdAt", "desc").limit(12).get();
+    box.innerHTML = "";
+    snapshot.forEach(function (doc) {
+      const img = document.createElement("img");
+      img.src = doc.data().image;
+      img.style.width = "100%";
+      img.style.borderRadius = "8px";
+      img.style.marginTop = "10px";
+      box.appendChild(img);
+    });
+  } catch (error) {
+    box.textContent = "Error: " + error.message;
+  }
+}
+
+document.getElementById("uploadPhotoBtn").addEventListener("click", async function () {
+  const photoInput = document.getElementById("photoInput");
+  const photoResult = document.getElementById("photoResult");
+  const file = photoInput.files[0];
+
+  if (!file) {
+    photoResult.textContent = "Please choose a photo first.";
+    return;
+  }
+
+  photoResult.textContent = "Uploading...";
+
+  try {
+    const dataUrl = await resizeImage(file, 900);
+    if (dataUrl.length > 900000) {
+      photoResult.textContent = "This photo is too large. Try another one.";
+      return;
+    }
+    await db.collection("gallery").add({
+      image: dataUrl,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    photoResult.textContent = "Photo uploaded.";
+    photoInput.value = "";
+    loadAdminPhotos();
+  } catch (error) {
+    photoResult.textContent = "Error: " + error.message;
+  }
+});
+
+auth.onAuthStateChanged(function (user) {
+  if (user) {
+    loadAdminPhotos();
+  }
+});

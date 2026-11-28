@@ -120,7 +120,8 @@ function showArrival(g) {
 
 findBtn.addEventListener("click", async function () {
   const name = guestName.value.trim();
-  const phone = guestPhone.value.trim();
+    const phone = guestPhone.value.trim();
+  document.getElementById("galleryCard").style.display = "none";
 
   arriveBtn.style.display = "none";
   arriveResult.textContent = "";
@@ -149,7 +150,8 @@ findBtn.addEventListener("click", async function () {
       currentPhone = phone;
       result.textContent = "Welcome, " + found.name + "! Your seat is " + found.seat + " at " + found.table + ".";
       showArrival(found);
-      loadTable(found);
+            loadTable(found);
+      document.getElementById("galleryCard").style.display = "block";
       loadEvent();
     } else {
       result.textContent = "Sorry, we could not find you. Please check your name and phone number.";
@@ -171,5 +173,35 @@ arriveBtn.addEventListener("click", async function () {
     arriveResult.textContent = "Thank you! You are checked in.";
   } catch (error) {
     arriveResult.textContent = "Could not check in. You may already be checked in.";
+  }
+});
+const galleryBtn = document.getElementById("galleryBtn");
+const galleryResult = document.getElementById("galleryResult");
+const galleryBody = document.getElementById("galleryBody");
+
+galleryBtn.addEventListener("click", async function () {
+  galleryResult.textContent = "Loading photos...";
+  galleryBody.innerHTML = "";
+
+  try {
+    const snapshot = await db.collection("gallery").orderBy("createdAt", "desc").limit(20).get();
+
+    if (snapshot.empty) {
+      galleryResult.textContent = "No photos have been added yet.";
+      return;
+    }
+
+    snapshot.forEach(function (doc) {
+      const img = document.createElement("img");
+      img.src = doc.data().image;
+      img.style.width = "100%";
+      img.style.borderRadius = "8px";
+      img.style.marginTop = "10px";
+      galleryBody.appendChild(img);
+    });
+
+    galleryResult.textContent = "";
+  } catch (error) {
+    galleryResult.textContent = "Could not load photos.";
   }
 });
