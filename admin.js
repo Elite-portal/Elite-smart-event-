@@ -10,7 +10,7 @@ addBtn.addEventListener("click", async function () {
   const phone = newPhone.value.trim();
   const seat = newSeat.value.trim();
   const table = newTable.value.trim();
-    loadGuests();
+
   if (name === "" || phone === "" || seat === "" || table === "") {
     adminResult.textContent = "Please fill in all four boxes.";
     return;
@@ -19,7 +19,7 @@ addBtn.addEventListener("click", async function () {
   adminResult.textContent = "Saving...";
 
   try {
-        const ref = db.collection("guests").doc(phone);
+    const ref = db.collection("guests").doc(phone);
     const existing = await ref.get();
 
     if (existing.exists) {
@@ -39,25 +39,33 @@ addBtn.addEventListener("click", async function () {
     newPhone.value = "";
     newSeat.value = "";
     newTable.value = "";
+    loadGuests();
   } catch (error) {
     adminResult.textContent = "Error: " + error.message;
   }
 });
+
 async function loadGuests() {
   const guestList = document.getElementById("guestList");
   const guestCount = document.getElementById("guestCount");
 
   try {
     const snapshot = await db.collection("guests").get();
-    guestCount.textContent = "Total guests: " + snapshot.size;
+    let arrivedCount = 0;
     guestList.innerHTML = "";
 
     snapshot.forEach(function (doc) {
       const g = doc.data();
+      if (g.arrived) {
+        arrivedCount++;
+      }
       const row = document.createElement("p");
-      row.textContent = g.name + " | " + g.phone + " | Seat " + g.seat + " | " + g.table;
+      const status = g.arrived ? "Arrived" : "Not yet";
+      row.textContent = g.name + " | " + g.phone + " | Seat " + g.seat + " | " + g.table + " | " + status;
       guestList.appendChild(row);
     });
+
+    guestCount.textContent = "Arrived: " + arrivedCount + " of " + snapshot.size;
   } catch (error) {
     guestCount.textContent = "Error: " + error.message;
   }
@@ -106,3 +114,5 @@ auth.onAuthStateChanged(function (user) {
     adminArea.style.display = "none";
   }
 });
+
+document.getElementById("refreshBtn").addEventListener("click", loadGuests);
