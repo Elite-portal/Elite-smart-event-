@@ -6,8 +6,47 @@ const arriveBtn = document.getElementById("arriveBtn");
 const arriveResult = document.getElementById("arriveResult");
 const eventCard = document.getElementById("eventCard");
 const eventBody = document.getElementById("eventBody");
+const tableCard = document.getElementById("tableCard");
+const tableBody = document.getElementById("tableBody");
 
 let currentPhone = "";
+
+function tableId(t) {
+  return t.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+}
+
+async function loadTable(g) {
+  tableBody.innerHTML = "";
+
+  try {
+    const doc = await db.collection("tables").doc(tableId(String(g.table || ""))).get();
+    if (!doc.exists) {
+      tableCard.style.display = "none";
+      return;
+    }
+
+    const names = doc.data().names || [];
+    const others = names.filter(function (n) {
+      return n.toLowerCase() !== g.name.toLowerCase();
+    });
+
+    if (others.length === 0) {
+      const p = document.createElement("p");
+      p.textContent = "No other guests are listed at your table yet.";
+      tableBody.appendChild(p);
+    } else {
+      others.forEach(function (n) {
+        const p = document.createElement("p");
+        p.textContent = n;
+        tableBody.appendChild(p);
+      });
+    }
+
+    tableCard.style.display = "block";
+  } catch (error) {
+    tableCard.style.display = "none";
+  }
+}
 
 function addLine(label, text) {
   if (!text) {
@@ -23,10 +62,10 @@ async function loadEvent() {
 
   try {
     const doc = await db.collection("event").doc("details").get();
-            if (!doc.exists) {
+    if (!doc.exists) {
       eventCard.style.display = "none";
       return;
-            }
+    }
     const e = doc.data();
 
     const title = document.createElement("h2");
@@ -64,7 +103,7 @@ async function loadEvent() {
     }
 
     eventCard.style.display = "block";
-      } catch (error) {
+  } catch (error) {
     eventCard.style.display = "none";
   }
 }
@@ -86,6 +125,7 @@ findBtn.addEventListener("click", async function () {
   arriveBtn.style.display = "none";
   arriveResult.textContent = "";
   eventCard.style.display = "none";
+  tableCard.style.display = "none";
 
   if (name === "" || phone === "") {
     result.textContent = "Please enter your name and phone number.";
@@ -109,6 +149,7 @@ findBtn.addEventListener("click", async function () {
       currentPhone = phone;
       result.textContent = "Welcome, " + found.name + "! Your seat is " + found.seat + " at " + found.table + ".";
       showArrival(found);
+      loadTable(found);
       loadEvent();
     } else {
       result.textContent = "Sorry, we could not find you. Please check your name and phone number.";

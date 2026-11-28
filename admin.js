@@ -155,3 +155,40 @@ auth.onAuthStateChanged(function (user) {
     loadEventForm();
   }
 });
+function tableId(t) {
+  return t.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+}
+
+async function rebuildTables() {
+  const rebuildResult = document.getElementById("rebuildResult");
+  rebuildResult.textContent = "Updating...";
+
+  try {
+    const snapshot = await db.collection("guests").get();
+    const groups = {};
+
+    snapshot.forEach(function (doc) {
+      const g = doc.data();
+      const id = tableId(String(g.table || ""));
+      if (id === "") {
+        return;
+      }
+      if (!groups[id]) {
+        groups[id] = { table: g.table, names: [] };
+      }
+      groups[id].names.push(g.name);
+    });
+
+    const batch = db.batch();
+    Object.keys(groups).forEach(function (id) {
+      batch.set(db.collection("tables").doc(id), groups[id]);
+    });
+    await batch.commit();
+
+    rebuildResult.textContent = "Tablemate lists updated for " + Object.keys(groups).length + " table(s).";
+  } catch (error) {
+    rebuildResult.textContent = "Error: " + error.message;
+  }
+}
+
+document.getElementById("rebuildBtn").addEventListener("click", rebuildTables);
