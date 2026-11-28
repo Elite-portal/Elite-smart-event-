@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ELITE - Smart Event Management</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>ELITE</h1>
+  <p>Smart Event Management</p>
+    <div class="card">
+    <h2>Find My Seat</h2>
+    <input type="text" id="guestName" placeholder="Your full name">
+    <input type="tel" id="guestPhone" placeholder="Your phone number">
+    <button id="findBtn">Find My Seat</button>
+    <p id="result"></p>
+    </div>
+      <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

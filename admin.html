@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ELITE - Organiser</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>ELITE</h1>
+  <p>Organiser Page</p>
+
+  <div class="card">
+    <h2>Add Guest</h2>
+    <input type="text" id="newName" placeholder="Guest full name">
+    <input type="tel" id="newPhone" placeholder="Guest phone number">
+    <input type="number" id="newSeat" placeholder="Seat number">
+    <input type="text" id="newTable" placeholder="Table (e.g. Table 1)">
+    <button id="addBtn">Add Guest</button>
+    <p id="adminResult"></p>
+  </div>
+
+    <div class="card">
+    <h2>Guest List</h2>
+    <p id="guestCount"></p>
+    <div id="guestList"></div>
+    </div>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
