@@ -1,3 +1,95 @@
+const params = new URLSearchParams(window.location.search);
+const eventId = params.get("event");
+
+function eventRef() {
+  return db.collection("events").doc(eventId);
+}
+
+function guestPageLink() {
+  const base = window.location.origin + window.location.pathname.replace(/admin\.html$/, "");
+  return base + "?event=" + eventId;
+}
+
+function makeEventId(name) {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
+  const rand = Math.random().toString(36).slice(2, 6);
+  return (base || "event") + "-" + rand;
+}
+
+function tableId(t) {
+  return t.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+}
+
+const eventFields = ["eventName", "date", "venue", "mapLink", "parking", "dressCode", "wifi", "announcement", "timetable"];
+
+/* ---------- Events list ---------- */
+
+async function loadEventsList() {
+  const list = document.getElementById("eventsList");
+  try {
+    const snapshot = await db.collection("events").orderBy("createdAt", "desc").get();
+    list.innerHTML = "";
+    if (snapshot.empty) {
+      list.textContent = "No events yet. Create your first one below.";
+      return;
+    }
+    snapshot.forEach(function (doc) {
+      const e = doc.data();
+      const p = document.createElement("p");
+      const a = document.createElement("a");
+      a.href = "admin.html?event=" + doc.id;
+      a.textContent = e.eventName || doc.id;
+      a.style.color = "#D6AD68";
+      p.appendChild(a);
+      list.appendChild(p);
+    });
+  } catch (error) {
+    list.textContent = "Error: " + error.message;
+  }
+}
+
+document.getElementById("createEventBtn").addEventListener("click", async function () {
+  const nameBox = document.getElementById("newEventName");
+  const result = document.getElementById("createEventResult");
+  const name = nameBox.value.trim();
+
+  if (name === "") {
+    result.textContent = "Please enter the event name.";
+    return;
+  }
+
+  result.textContent = "Creating...";
+
+  try {
+    const id = makeEventId(name);
+    await db.collection("events").doc(id).set({
+      eventName: name,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    window.location.href = "admin.html?event=" + id;
+  } catch (error) {
+    result.textContent = "Error: " + error.message;
+  }
+});
+
+/* ---------- Guest link ---------- */
+
+function showGuestLink() {
+  document.getElementById("guestLink").textContent = guestPageLink();
+}
+
+document.getElementById("copyLinkBtn").addEventListener("click", async function () {
+  const copyResult = document.getElementById("copyResult");
+  try {
+    await navigator.clipboard.writeText(guestPageLink());
+    copyResult.textContent = "Link copied.";
+  } catch (error) {
+    copyResult.textContent = "Could not copy. Press and hold the link above to copy it.";
+  }
+});
+
+/* ---------- Guests ---------- */
+
 const addBtn = document.getElementById("addBtn");
 const newName = document.getElementById("newName");
 const newPhone = document.getElementById("newPhone");
@@ -19,7 +111,7 @@ addBtn.addEventListener("click", async function () {
   adminResult.textContent = "Saving...";
 
   try {
-    const ref = db.collection("guests").doc(phone);
+    const ref = eventRef().collection("guests").doc(phone);
     const existing = await ref.get();
 
     if (existing.exists) {
@@ -50,7 +142,7 @@ async function loadGuests() {
   const guestCount = document.getElementById("guestCount");
 
   try {
-    const snapshot = await db.collection("guests").get();
+    const snapshot = await eventRef().collection("guests").get();
     let arrivedCount = 0;
     guestList.innerHTML = "";
 
@@ -71,60 +163,53 @@ async function loadGuests() {
   }
 }
 
-const auth = firebase.auth();
-const loginArea = document.getElementById("loginArea");
-const adminArea = document.getElementById("adminArea");
-const loginEmail = document.getElementById("loginEmail");
-const loginPassword = document.getElementById("loginPassword");
-const loginBtn = document.getElementById("loginBtn");
-const logoutBtn = document.getElementById("logoutBtn");
-const loginResult = document.getElementById("loginResult");
+document.getElementById("refreshBtn").addEventListener("click", loadGuests);
 
-loginBtn.addEventListener("click", async function () {
-  const email = loginEmail.value.trim();
-  const password = loginPassword.value;
-
-  if (email === "" || password === "") {
-    loginResult.textContent = "Please enter your email and password.";
-    return;
-  }
-
-  loginResult.textContent = "Signing in...";
+async function rebuildTables() {
+  const rebuildResult = document.getElementById("rebuildResult");
+  rebuildResult.textContent = "Updating...";
 
   try {
-    await auth.signInWithEmailAndPassword(email, password);
-    loginPassword.value = "";
-    loginResult.textContent = "";
+    const snapshot = await eventRef().collection("guests").get();
+    const groups = {};
+
+    snapshot.forEach(function (doc) {
+      const g = doc.data();
+      const id = tableId(String(g.table || ""));
+      if (id === "") {
+        return;
+      }
+      if (!groups[id]) {
+        groups[id] = { table: g.table, names: [] };
+      }
+      groups[id].names.push(g.name);
+    });
+
+    const batch = db.batch();
+    Object.keys(groups).forEach(function (id) {
+      batch.set(eventRef().collection("tables").doc(id), groups[id]);
+    });
+    await batch.commit();
+
+    rebuildResult.textContent = "Tablemate lists updated for " + Object.keys(groups).length + " table(s).";
   } catch (error) {
-    loginResult.textContent = "Login failed. Check your email and password.";
+    rebuildResult.textContent = "Error: " + error.message;
   }
-});
+}
 
-logoutBtn.addEventListener("click", function () {
-  auth.signOut();
-});
+document.getElementById("rebuildBtn").addEventListener("click", rebuildTables);
 
-auth.onAuthStateChanged(function (user) {
-  if (user) {
-    loginArea.style.display = "none";
-    adminArea.style.display = "block";
-    loadGuests();
-  } else {
-    loginArea.style.display = "block";
-    adminArea.style.display = "none";
-  }
-});
+/* ---------- Event details ---------- */
 
-document.getElementById("refreshBtn").addEventListener("click", loadGuests);
-const eventFields = ["eventName", "date", "venue", "mapLink", "parking", "dressCode", "wifi", "announcement", "timetable"];
 const saveEventBtn = document.getElementById("saveEventBtn");
 const eventResult = document.getElementById("eventResult");
 
 async function loadEventForm() {
   try {
-    const doc = await db.collection("event").doc("details").get();
+    const doc = await eventRef().get();
     if (doc.exists) {
       const e = doc.data();
+      document.getElementById("eventTitle").textContent = e.eventName || eventId;
       eventFields.forEach(function (f) {
         document.getElementById("ev_" + f).value = e[f] || "";
       });
@@ -143,55 +228,16 @@ saveEventBtn.addEventListener("click", async function () {
   eventResult.textContent = "Saving...";
 
   try {
-    await db.collection("event").doc("details").set(data);
+    await eventRef().set(data, { merge: true });
+    document.getElementById("eventTitle").textContent = data.eventName || eventId;
     eventResult.textContent = "Event details saved.";
   } catch (error) {
     eventResult.textContent = "Error: " + error.message;
   }
 });
 
-auth.onAuthStateChanged(function (user) {
-  if (user) {
-    loadEventForm();
-  }
-});
-function tableId(t) {
-  return t.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
-}
+/* ---------- Photos ---------- */
 
-async function rebuildTables() {
-  const rebuildResult = document.getElementById("rebuildResult");
-  rebuildResult.textContent = "Updating...";
-
-  try {
-    const snapshot = await db.collection("guests").get();
-    const groups = {};
-
-    snapshot.forEach(function (doc) {
-      const g = doc.data();
-      const id = tableId(String(g.table || ""));
-      if (id === "") {
-        return;
-      }
-      if (!groups[id]) {
-        groups[id] = { table: g.table, names: [] };
-      }
-      groups[id].names.push(g.name);
-    });
-
-    const batch = db.batch();
-    Object.keys(groups).forEach(function (id) {
-      batch.set(db.collection("tables").doc(id), groups[id]);
-    });
-    await batch.commit();
-
-    rebuildResult.textContent = "Tablemate lists updated for " + Object.keys(groups).length + " table(s).";
-  } catch (error) {
-    rebuildResult.textContent = "Error: " + error.message;
-  }
-}
-
-document.getElementById("rebuildBtn").addEventListener("click", rebuildTables);
 function resizeImage(file, maxSize) {
   return new Promise(function (resolve, reject) {
     const reader = new FileReader();
@@ -228,7 +274,7 @@ function resizeImage(file, maxSize) {
 async function loadAdminPhotos() {
   const box = document.getElementById("photoPreview");
   try {
-    const snapshot = await db.collection("gallery").orderBy("createdAt", "desc").limit(12).get();
+    const snapshot = await eventRef().collection("gallery").orderBy("createdAt", "desc").limit(12).get();
     box.innerHTML = "";
     snapshot.forEach(function (doc) {
       const img = document.createElement("img");
@@ -261,7 +307,7 @@ document.getElementById("uploadPhotoBtn").addEventListener("click", async functi
       photoResult.textContent = "This photo is too large. Try another one.";
       return;
     }
-    await db.collection("gallery").add({
+    await eventRef().collection("gallery").add({
       image: dataUrl,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -273,8 +319,62 @@ document.getElementById("uploadPhotoBtn").addEventListener("click", async functi
   }
 });
 
+/* ---------- Login ---------- */
+
+const auth = firebase.auth();
+const loginArea = document.getElementById("loginArea");
+const adminArea = document.getElementById("adminArea");
+const eventsArea = document.getElementById("eventsArea");
+const eventArea = document.getElementById("eventArea");
+const loginEmail = document.getElementById("loginEmail");
+const loginPassword = document.getElementById("loginPassword");
+const loginBtn = document.getElementById("loginBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const loginResult = document.getElementById("loginResult");
+
+loginBtn.addEventListener("click", async function () {
+  const email = loginEmail.value.trim();
+  const password = loginPassword.value;
+
+  if (email === "" || password === "") {
+    loginResult.textContent = "Please enter your email and password.";
+    return;
+  }
+
+  loginResult.textContent = "Signing in...";
+
+  try {
+    await auth.signInWithEmailAndPassword(email, password);
+    loginPassword.value = "";
+    loginResult.textContent = "";
+  } catch (error) {
+    loginResult.textContent = "Login failed. Check your email and password.";
+  }
+});
+
+logoutBtn.addEventListener("click", function () {
+  auth.signOut();
+});
+
 auth.onAuthStateChanged(function (user) {
   if (user) {
-    loadAdminPhotos();
+    loginArea.style.display = "none";
+    adminArea.style.display = "block";
+
+    if (eventId) {
+      eventsArea.style.display = "none";
+      eventArea.style.display = "block";
+      showGuestLink();
+      loadGuests();
+      loadEventForm();
+      loadAdminPhotos();
+    } else {
+      eventsArea.style.display = "block";
+      eventArea.style.display = "none";
+      loadEventsList();
+    }
+  } else {
+    loginArea.style.display = "block";
+    adminArea.style.display = "none";
   }
 });

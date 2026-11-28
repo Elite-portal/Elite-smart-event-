@@ -1,3 +1,10 @@
+const params = new URLSearchParams(window.location.search);
+const eventId = params.get("event");
+
+function eventRef() {
+  return db.collection("events").doc(eventId);
+}
+
 const findBtn = document.getElementById("findBtn");
 const guestName = document.getElementById("guestName");
 const guestPhone = document.getElementById("guestPhone");
@@ -8,8 +15,16 @@ const eventCard = document.getElementById("eventCard");
 const eventBody = document.getElementById("eventBody");
 const tableCard = document.getElementById("tableCard");
 const tableBody = document.getElementById("tableBody");
+const galleryCard = document.getElementById("galleryCard");
+const galleryBtn = document.getElementById("galleryBtn");
+const galleryResult = document.getElementById("galleryResult");
+const galleryBody = document.getElementById("galleryBody");
 
 let currentPhone = "";
+
+if (!eventId) {
+  result.textContent = "Please open this page using your event's QR code.";
+}
 
 function tableId(t) {
   return t.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
@@ -19,7 +34,7 @@ async function loadTable(g) {
   tableBody.innerHTML = "";
 
   try {
-    const doc = await db.collection("tables").doc(tableId(String(g.table || ""))).get();
+    const doc = await eventRef().collection("tables").doc(tableId(String(g.table || ""))).get();
     if (!doc.exists) {
       tableCard.style.display = "none";
       return;
@@ -61,7 +76,7 @@ async function loadEvent() {
   eventBody.innerHTML = "";
 
   try {
-    const doc = await db.collection("event").doc("details").get();
+    const doc = await eventRef().get();
     if (!doc.exists) {
       eventCard.style.display = "none";
       return;
@@ -120,13 +135,18 @@ function showArrival(g) {
 
 findBtn.addEventListener("click", async function () {
   const name = guestName.value.trim();
-    const phone = guestPhone.value.trim();
-  document.getElementById("galleryCard").style.display = "none";
+  const phone = guestPhone.value.trim();
 
   arriveBtn.style.display = "none";
   arriveResult.textContent = "";
   eventCard.style.display = "none";
   tableCard.style.display = "none";
+  galleryCard.style.display = "none";
+
+  if (!eventId) {
+    result.textContent = "Please open this page using your event's QR code.";
+    return;
+  }
 
   if (name === "" || phone === "") {
     result.textContent = "Please enter your name and phone number.";
@@ -136,7 +156,7 @@ findBtn.addEventListener("click", async function () {
   result.textContent = "Searching...";
 
   try {
-    const doc = await db.collection("guests").doc(phone).get();
+    const doc = await eventRef().collection("guests").doc(phone).get();
 
     let found = null;
     if (doc.exists) {
@@ -150,8 +170,8 @@ findBtn.addEventListener("click", async function () {
       currentPhone = phone;
       result.textContent = "Welcome, " + found.name + "! Your seat is " + found.seat + " at " + found.table + ".";
       showArrival(found);
-            loadTable(found);
-      document.getElementById("galleryCard").style.display = "block";
+      loadTable(found);
+      galleryCard.style.display = "block";
       loadEvent();
     } else {
       result.textContent = "Sorry, we could not find you. Please check your name and phone number.";
@@ -165,7 +185,7 @@ arriveBtn.addEventListener("click", async function () {
   arriveResult.textContent = "Checking you in...";
 
   try {
-    await db.collection("guests").doc(currentPhone).update({
+    await eventRef().collection("guests").doc(currentPhone).update({
       arrived: true,
       arrivedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -175,16 +195,13 @@ arriveBtn.addEventListener("click", async function () {
     arriveResult.textContent = "Could not check in. You may already be checked in.";
   }
 });
-const galleryBtn = document.getElementById("galleryBtn");
-const galleryResult = document.getElementById("galleryResult");
-const galleryBody = document.getElementById("galleryBody");
 
 galleryBtn.addEventListener("click", async function () {
   galleryResult.textContent = "Loading photos...";
   galleryBody.innerHTML = "";
 
   try {
-    const snapshot = await db.collection("gallery").orderBy("createdAt", "desc").limit(20).get();
+    const snapshot = await eventRef().collection("gallery").orderBy("createdAt", "desc").limit(20).get();
 
     if (snapshot.empty) {
       galleryResult.textContent = "No photos have been added yet.";

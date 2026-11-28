@@ -1,4 +1,4 @@
-|<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -19,44 +19,71 @@
   </div>
 
   <div id="adminArea" style="display:none">
-        <div class="card">
-      <h2>Photo Gallery</h2>
-      <input type="file" id="photoInput" accept="image/*">
-      <button id="uploadPhotoBtn">Upload Photo</button>
-      <p id="photoResult"></p>
-      <div id="photoPreview"></div>
-        </div>
-        <div class="card">
-      <h2>Event Details</h2>
-      <input type="text" id="ev_eventName" placeholder="Event name">
-      <input type="text" id="ev_date" placeholder="Date (e.g. Saturday, 12 December 2026)">
-      <input type="text" id="ev_venue" placeholder="Venue">
-      <input type="text" id="ev_mapLink" placeholder="Map link (starts with https)">
-      <input type="text" id="ev_parking" placeholder="Parking info">
-      <input type="text" id="ev_dressCode" placeholder="Dress code">
-      <input type="text" id="ev_wifi" placeholder="Wi-Fi details">
-      <input type="text" id="ev_announcement" placeholder="Announcement (optional)">
-      <input type="text" id="ev_timetable" placeholder="Timetable: 2:00 PM Arrive | 3:00 PM Ceremony">
-      <button id="saveEventBtn">Save Event Details</button>
-      <p id="eventResult"></p>
-        </div>
-    <div class="card">
-      <h2>Add Guest</h2>
-      <input type="text" id="newName" placeholder="Guest full name">
-      <input type="tel" id="newPhone" placeholder="Guest phone number">
-      <input type="number" id="newSeat" placeholder="Seat number">
-      <input type="text" id="newTable" placeholder="Table (e.g. Table 1)">
-      <button id="addBtn">Add Guest</button>
-      <p id="adminResult"></p>
+
+    <div id="eventsArea" style="display:none">
+      <div class="card">
+        <h2>My Events</h2>
+        <div id="eventsList"></div>
+      </div>
+      <div class="card">
+        <h2>Create New Event</h2>
+        <input type="text" id="newEventName" placeholder="Event name (e.g. Mary and John's Wedding)">
+        <button id="createEventBtn">Create Event</button>
+        <p id="createEventResult"></p>
+      </div>
     </div>
 
-    <div class="card">
-      <h2>Guest List</h2>
-            <button id="refreshBtn">Refresh List</button>
-            <button id="rebuildBtn" style="margin-top:10px">Update Tablemate Lists</button>
-      <p id="rebuildResult"></p>
-      <p id="guestCount"></p>
-      <div id="guestList"></div>
+    <div id="eventArea" style="display:none">
+      <div class="card">
+        <h2 id="eventTitle"></h2>
+        <p>Guest link for the QR code:</p>
+        <p id="guestLink" style="word-break:break-all"></p>
+        <button id="copyLinkBtn">Copy Guest Link</button>
+        <p id="copyResult"></p>
+        <p><a href="admin.html" style="color:#D6AD68">Back to all events</a></p>
+      </div>
+
+      <div class="card">
+        <h2>Add Guest</h2>
+        <input type="text" id="newName" placeholder="Guest full name">
+        <input type="tel" id="newPhone" placeholder="Guest phone number">
+        <input type="number" id="newSeat" placeholder="Seat number">
+        <input type="text" id="newTable" placeholder="Table (e.g. Table 1)">
+        <button id="addBtn">Add Guest</button>
+        <p id="adminResult"></p>
+      </div>
+
+      <div class="card">
+        <h2>Guest List</h2>
+        <button id="refreshBtn">Refresh List</button>
+        <button id="rebuildBtn" style="margin-top:10px">Update Tablemate Lists</button>
+        <p id="rebuildResult"></p>
+        <p id="guestCount"></p>
+        <div id="guestList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Event Details</h2>
+        <input type="text" id="ev_eventName" placeholder="Event name">
+        <input type="text" id="ev_date" placeholder="Date (e.g. Saturday, 12 December 2026)">
+        <input type="text" id="ev_venue" placeholder="Venue">
+        <input type="text" id="ev_mapLink" placeholder="Map link (starts with https)">
+        <input type="text" id="ev_parking" placeholder="Parking info">
+        <input type="text" id="ev_dressCode" placeholder="Dress code">
+        <input type="text" id="ev_wifi" placeholder="Wi-Fi details">
+        <input type="text" id="ev_announcement" placeholder="Announcement (optional)">
+        <input type="text" id="ev_timetable" placeholder="Timetable: 2:00 PM Arrive | 3:00 PM Ceremony">
+        <button id="saveEventBtn">Save Event Details</button>
+        <p id="eventResult"></p>
+      </div>
+
+      <div class="card">
+        <h2>Photo Gallery</h2>
+        <input type="file" id="photoInput" accept="image/*">
+        <button id="uploadPhotoBtn">Upload Photo</button>
+        <p id="photoResult"></p>
+        <div id="photoPreview"></div>
+      </div>
     </div>
 
     <div class="card">
