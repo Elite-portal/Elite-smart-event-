@@ -12,7 +12,7 @@ function createNav(items, onSelect) {
     window.scrollTo(0, 0);
   }
 
-  items.forEach(function (item) {
+  function addItem(item, beforeEnd) {
     const b = document.createElement("button");
     b.textContent = item.label;
     b.addEventListener("click", function () {
@@ -25,13 +25,24 @@ function createNav(items, onSelect) {
     if (!item.href) {
       buttons[item.id] = b;
     }
-    bar.appendChild(b);
+    if (beforeEnd && bar.lastChild) {
+      bar.insertBefore(b, bar.lastChild);
+    } else {
+      bar.appendChild(b);
+    }
+  }
+
+  items.forEach(function (item) {
+    addItem(item, false);
   });
 
   document.body.appendChild(bar);
 
   return {
     select: select,
+    add: function (item) {
+      addItem(item, true);
+    },
     show: function () {
       bar.style.display = "flex";
       document.body.classList.add("has-nav");

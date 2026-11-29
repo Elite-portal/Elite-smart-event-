@@ -4,22 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ELITE - Smart Event Management</title>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display&family=Great+Vibes&family=Dancing+Script&family=Montserrat&family=Lora&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display&family=Great+Vibes&family=Dancing+Script&family=Montserrat&family=Lora&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <h1>ELITE</h1>
   <p>Smart Event Management</p>
-    <div class="card">
+
+  <div id="findCard" class="card">
     <h2>Find My Seat</h2>
     <input type="text" id="guestName" placeholder="Your full name">
     <input type="tel" id="guestPhone" placeholder="Your phone number">
     <button id="findBtn">Find My Seat</button>
     <p id="result"></p>
-          <button id="arriveBtn" style="display:none; margin-top:14px">Confirm My Arrival</button>
-    <p id="arriveResult"></p>
-    </div>
-    <div id="welcomeCard" class="card welcome" style="display:none">
+  </div>
+
+  <div id="welcomeCard" class="card welcome" style="display:none">
     <p class="kicker" id="wGreeting"></p>
     <h2 id="wName"></h2>
     <div class="divider"></div>
@@ -31,41 +31,56 @@
       <p class="seatbig" id="wSeat"></p>
       <p id="wNote"></p>
     </div>
-    <div id="welcomeAction"></div>
+    <button id="arriveBtn" style="display:none">Confirm My Arrival</button>
+    <p id="arriveResult"></p>
     <button id="notYouBtn" class="linkbtn">Not you? Search again</button>
-    </div>
-    <div id="tableCard" class="card" style="display:none">
+  </div>
+
+  <div id="tableCard" class="card" style="display:none">
     <h2>Your Tablemates</h2>
     <div id="tableBody"></div>
-    </div>
-    <div id="eventCard" class="card" style="display:none">
+  </div>
+
+  <div id="newsCard" class="card" style="display:none">
+    <h2>Announcements</h2>
+    <div id="newsBody"></div>
+  </div>
+
+  <div id="eventCard" class="card" style="display:none">
     <div id="eventBody"></div>
-    </div>
-      <div id="galleryCard" class="card" style="display:none">
+  </div>
+
+  <div id="galleryCard" class="card" style="display:none">
     <h2>Photo Gallery</h2>
-    <button id="galleryBtn">View Photos</button>
+        <p>Share your photos of the day. They appear here after the organiser approves them.</p>
+    <input type="file" id="guestPhotoInput" accept="image/*">
+    <button id="guestPhotoBtn">Send Photo for Approval</button>
+    <p id="guestPhotoResult"></p>
     <p id="galleryResult"></p>
     <div id="galleryBody"></div>
-    </>
-          <div id="wishCard" class="card" style="display:none">
+  </div>
+
+  <div id="wishCard" class="card" style="display:none">
     <h2>Wishes Wall</h2>
     <textarea id="wishInput" rows="3" maxlength="300" placeholder="Write your wish..." style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-bottom:14px;border:1px solid #D6AD68;border-radius:8px;background-color:#171717;color:#fff;font-size:16px"></textarea>
     <button id="wishBtn">Send Wish</button>
     <p id="wishResult"></p>
     <div id="wishList"></div>
-          </div>
-          <div id="helpCard" class="card" style="display:none">
+  </div>
+
+  <div id="helpCard" class="card" style="display:none">
     <h2>Need Help?</h2>
     <p>Order something or ask for help. The organiser will see your request.</p>
-    <textarea id="helpInput" rows="3" maxlength="300" placeholder="e.g. Please bring water to table 9" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-bottom:14px;border:1px solid #D6AD68;border-radius:8px;background-color:#171717;color:#fff;font-size:16px"></textarea>
+    <textarea id="helpInput" rows="3" maxlength="300" placeholder="e.g. Please bring water to my table" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-bottom:14px;border:1px solid #D6AD68;border-radius:8px;background-color:#171717;color:#fff;font-size:16px"></textarea>
     <button id="helpBtn">Send Request</button>
     <p id="helpResult"></p>
     <div id="helpList"></div>
-          </div>
-      <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
-    <script src="nav.js"></script>
+  <script src="nav.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

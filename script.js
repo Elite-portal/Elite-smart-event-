@@ -1,3 +1,5 @@
+/* ---------- Event ---------- */
+
 const params = new URLSearchParams(window.location.search);
 const DEFAULT_EVENT = "mary-john-s-wedding-8gbb";
 const eventId = params.get("event") || DEFAULT_EVENT;
@@ -6,123 +8,149 @@ function eventRef() {
   return db.collection("events").doc(eventId);
 }
 
+/* ---------- Page elements ---------- */
+
+const findCard = document.getElementById("findCard");
 const findBtn = document.getElementById("findBtn");
 const guestName = document.getElementById("guestName");
 const guestPhone = document.getElementById("guestPhone");
 const result = document.getElementById("result");
+
+const welcomeCard = document.getElementById("welcomeCard");
 const arriveBtn = document.getElementById("arriveBtn");
 const arriveResult = document.getElementById("arriveResult");
-const eventCard = document.getElementById("eventCard");
-const eventBody = document.getElementById("eventBody");
+
 const tableCard = document.getElementById("tableCard");
 const tableBody = document.getElementById("tableBody");
+const newsCard = document.getElementById("newsCard");
+const newsBody = document.getElementById("newsBody");
+const eventCard = document.getElementById("eventCard");
+const eventBody = document.getElementById("eventBody");
 const galleryCard = document.getElementById("galleryCard");
-const galleryBtn = document.getElementById("galleryBtn");
-const galleryResult = document.getElementById("galleryResult");
 const galleryBody = document.getElementById("galleryBody");
+const galleryResult = document.getElementById("galleryResult");
+const wishCard = document.getElementById("wishCard");
+const wishList = document.getElementById("wishList");
+const helpCard = document.getElementById("helpCard");
+const helpList = document.getElementById("helpList");
+
+const sections = {
+  seat: [welcomeCard, tableCard],
+  news: [newsCard],
+  event: [eventCard],
+  photos: [galleryCard],
+  wishes: [wishCard],
+  help: [helpCard]
+};
 
 let currentPhone = "";
+let currentGuest = null;
+let eventData = null;
+let galleryLoaded = false;
+let helpUnsubscribers = [];
 
-if (!eventId) {
-  result.textContent = "Please open this page using your event's QR code.";
-}
+/* ---------- Helpers ---------- */
 
 function tableId(t) {
   return t.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
 }
 
-async function loadTable(g) {
-  tableBody.innerHTML = "";
-
-  try {
-    const doc = await eventRef().collection("tables").doc(tableId(String(g.table || ""))).get();
-    if (!doc.exists) {
-      tableCard.style.display = "none";
-      return;
-    }
-
-    const names = doc.data().names || [];
-    const others = names.filter(function (n) {
-      return n.toLowerCase() !== g.name.toLowerCase();
-    });
-
-    if (others.length === 0) {
-      const p = document.createElement("p");
-      p.textContent = "No other guests are listed at your table yet.";
-      tableBody.appendChild(p);
-    } else {
-      others.forEach(function (n) {
-        const p = document.createElement("p");
-        p.textContent = n;
-        tableBody.appendChild(p);
-      });
-    }
-
-    tableCard.style.display = "block";
-  } catch (error) {
-    tableCard.style.display = "none";
-  }
+function tableLabel(t) {
+  const s = String(t);
+  return /table/i.test(s) ? s : "Table " + s;
 }
 
-function addLine(label, text) {
+function greetingForNow() {
+  const h = new Date().getHours();
+  if (h < 12) {
+    return "Good morning";
+  }
+  if (h < 17) {
+    return "Good afternoon";
+  }
+  return "Good evening";
+}
+
+function contrastColor(hex) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.6 ? "#171717" : "#ffffff";
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
+}
+
+async function getEventData(refresh) {
+  if (eventData && !refresh) {
+    return eventData;
+  }
+  try {
+    const doc = await eventRef().get();
+    eventData = doc.exists ? doc.data() : {};
+  } catch (error) {
+    eventData = eventData || {};
+  }
+  return eventData;
+}
+
+function addLine(parent, label, text) {
   if (!text) {
-    return;
+    return false;
   }
   const p = document.createElement("p");
   p.textContent = label + ": " + text;
-  eventBody.appendChild(p);
+  parent.appendChild(p);
+  return true;
 }
 
-async function loadEvent() {
-  eventBody.innerHTML = "";
+/* ---------- Design ---------- */
 
-  try {
-    const doc = await eventRef().get();
-    if (!doc.exists) {
-      eventCard.style.display = "none";
-      return;
-    }
-    const e = doc.data();
+async function loadDesign() {
+  const e = await getEventData();
+  const t = e.theme || {};
+  const root = document.documentElement.style;
 
-    const title = document.createElement("h2");
-    title.textContent = e.eventName || "Event Details";
-    eventBody.appendChild(title);
+  if (t.bg) {
+    root.setProperty("--bg", t.bg);
+    root.setProperty("--input-text", contrastColor(t.bg));
+  }
+  if (t.card) {
+    root.setProperty("--card", t.card);
+  }
+  if (t.accent) {
+    root.setProperty("--accent", t.accent);
+    root.setProperty("--button-text", contrastColor(t.accent));
+  }
+  if (t.text) {
+    root.setProperty("--text", t.text);
+  }
+  if (t.font) {
+    root.setProperty("--font", t.font);
+  }
+  if (t.size) {
+    root.setProperty("--font-size", t.size + "px");
+  }
 
-    addLine("Date", e.date);
-    addLine("Announcement", e.announcement);
-    addLine("Venue", e.venue);
-
-    if (e.mapLink && e.mapLink.startsWith("http")) {
-      const p = document.createElement("p");
-      const a = document.createElement("a");
-      a.href = e.mapLink;
-      a.textContent = "Open map";
-      a.target = "_blank";
-      a.style.color = "#D6AD68";
-      p.appendChild(a);
-      eventBody.appendChild(p);
-    }
-
-    addLine("Parking", e.parking);
-    addLine("Dress code", e.dressCode);
-    addLine("Wi-Fi", e.wifi);
-
-    if (e.timetable) {
-      const h = document.createElement("h2");
-      h.textContent = "Timetable";
-      eventBody.appendChild(h);
-      e.timetable.split("|").forEach(function (item) {
-        const p = document.createElement("p");
-        p.textContent = item.trim();
-        eventBody.appendChild(p);
-      });
-    }
-
-    eventCard.style.display = "block";
-  } catch (error) {
-    eventCard.style.display = "none";
+  if (e.cover) {
+    const alpha = (t.overlay === undefined ? 70 : Number(t.overlay)) / 100;
+    const overlay = hexToRgba(t.bg || "#171717", alpha);
+    const style = document.body.style;
+    style.backgroundImage = "linear-gradient(" + overlay + ", " + overlay + "), url('" + e.cover + "')";
+    style.backgroundSize = "cover";
+    style.backgroundPosition = "center";
+    style.backgroundRepeat = "no-repeat";
+    style.backgroundAttachment = "fixed";
+    style.minHeight = "100vh";
   }
 }
+
+/* ---------- Welcome screen and check-in ---------- */
 
 function showArrival(g) {
   if (g.arrived) {
@@ -134,62 +162,26 @@ function showArrival(g) {
   }
 }
 
-findBtn.addEventListener("click", async function () {
-  const name = guestName.value.trim();
-  const phone = guestPhone.value.trim();
+async function showWelcome(g) {
+  const e = await getEventData();
 
-  arriveBtn.style.display = "none";
-  arriveResult.textContent = "";
-  eventCard.style.display = "none";
-  tableCard.style.display = "none";
-  galleryCard.style.display = "none";
-    hideGuestNav();
-    document.getElementById("helpCard").style.display = "none";
-    document.getElementById("wishCard").style.display = "none";
+  const firstRaw = String(g.name).trim().split(/\s+/)[0];
+  const first = firstRaw.charAt(0).toUpperCase() + firstRaw.slice(1);
 
-  if (!eventId) {
-    result.textContent = "Please open this page using your event's QR code.";
-    return;
-  }
+  document.getElementById("wGreeting").textContent = greetingForNow();
+  document.getElementById("wName").textContent = "Welcome, " + first + "!";
+  document.getElementById("wEvent").textContent = e.eventName || "";
+  document.getElementById("wLine").textContent = e.welcomeLine || "You're warmly invited to celebrate this special day.";
 
-  if (name === "" || phone === "") {
-    result.textContent = "Please enter your name and phone number.";
-    return;
-  }
+  const pill = document.getElementById("wDate");
+  pill.textContent = e.date || "";
+  pill.style.display = e.date ? "inline-block" : "none";
 
-  result.textContent = "Searching...";
+  document.getElementById("wSeat").textContent = tableLabel(g.table) + " • Seat " + g.seat;
+  document.getElementById("wNote").textContent = e.welcomeNote || "Your seat is ready. We look forward to seeing you.";
 
-  try {
-    const doc = await eventRef().collection("guests").doc(phone).get();
-
-    let found = null;
-    if (doc.exists) {
-      const g = doc.data();
-      if (g.name.toLowerCase() === name.toLowerCase()) {
-        found = g;
-      }
-    }
-
-    if (found) {
-      currentPhone = phone;
-      result.textContent = "Welcome, " + found.name + "! Your seat is " + found.seat + " at " + found.table + ".";
-      showArrival(found);
-            showWelcome(found);
-      loadTable(found);
-      galleryCard.style.display = "block";
-            showGuestNav();
-            document.getElementById("helpCard").style.display = "block";
-      startHelp(found);
-            document.getElementById("wishCard").style.display = "block";
-      loadWishes();
-      loadEvent();
-    } else {
-      result.textContent = "Sorry, we could not find you. Please check your name and phone number.";
-    }
-  } catch (error) {
-    result.textContent = "Error: " + error.message;
-  }
-});
+  showArrival(g);
+}
 
 arriveBtn.addEventListener("click", async function () {
   arriveResult.textContent = "Checking you in...";
@@ -199,6 +191,9 @@ arriveBtn.addEventListener("click", async function () {
       arrived: true,
       arrivedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+    if (currentGuest) {
+      currentGuest.arrived = true;
+    }
     arriveBtn.style.display = "none";
     arriveResult.textContent = "Thank you! You are checked in.";
   } catch (error) {
@@ -206,7 +201,114 @@ arriveBtn.addEventListener("click", async function () {
   }
 });
 
-galleryBtn.addEventListener("click", async function () {
+/* ---------- Tablemates ---------- */
+
+async function loadTable() {
+  tableBody.innerHTML = "";
+  if (!currentGuest) {
+    return;
+  }
+
+  try {
+    const doc = await eventRef().collection("tables").doc(tableId(String(currentGuest.table || ""))).get();
+    const names = doc.exists ? (doc.data().names || []) : [];
+    const others = names.filter(function (n) {
+      return n.toLowerCase() !== currentGuest.name.toLowerCase();
+    });
+
+    if (others.length === 0) {
+      const p = document.createElement("p");
+      p.textContent = "No other guests are listed at your table yet.";
+      tableBody.appendChild(p);
+      return;
+    }
+
+    others.forEach(function (n) {
+      const p = document.createElement("p");
+      p.textContent = n;
+      tableBody.appendChild(p);
+    });
+  } catch (error) {
+    tableBody.textContent = "Could not load your tablemates.";
+  }
+}
+
+/* ---------- Announcements ---------- */
+
+async function renderNews() {
+  const e = await getEventData(true);
+  newsBody.innerHTML = "";
+  const p = document.createElement("p");
+  p.style.fontSize = "1.2em";
+  p.textContent = e.announcement ? e.announcement : "No announcements yet. Please check back soon.";
+  newsBody.appendChild(p);
+}
+
+/* ---------- Event details ---------- */
+
+async function renderEvent() {
+  const e = await getEventData(true);
+  eventBody.innerHTML = "";
+
+  const title = document.createElement("h2");
+  title.textContent = e.eventName || "Event Details";
+  eventBody.appendChild(title);
+
+  let count = 0;
+  if (addLine(eventBody, "Date", e.date)) {
+    count++;
+  }
+  if (addLine(eventBody, "Venue", e.venue)) {
+    count++;
+  }
+
+  if (e.mapLink && e.mapLink.startsWith("http")) {
+    const p = document.createElement("p");
+    const a = document.createElement("a");
+    a.href = e.mapLink;
+    a.textContent = "Open map";
+    a.target = "_blank";
+    p.appendChild(a);
+    eventBody.appendChild(p);
+    count++;
+  }
+
+  if (addLine(eventBody, "Parking", e.parking)) {
+    count++;
+  }
+  if (addLine(eventBody, "Dress code", e.dressCode)) {
+    count++;
+  }
+  if (addLine(eventBody, "Wi-Fi", e.wifi)) {
+    count++;
+  }
+
+  if (e.timetable) {
+    const h = document.createElement("h2");
+    h.textContent = "Timetable";
+    eventBody.appendChild(h);
+    e.timetable.split("|").forEach(function (item) {
+      const p = document.createElement("p");
+      p.textContent = item.trim();
+      eventBody.appendChild(p);
+    });
+    count++;
+  }
+
+  if (count === 0) {
+    const p = document.createElement("p");
+    p.textContent = "Event details will be posted soon.";
+    eventBody.appendChild(p);
+  }
+}
+
+/* ---------- Photo gallery ---------- */
+
+async function loadGallery() {
+  if (galleryLoaded) {
+    return;
+  }
+
   galleryResult.textContent = "Loading photos...";
   galleryBody.innerHTML = "";
 
@@ -218,47 +320,37 @@ galleryBtn.addEventListener("click", async function () {
       return;
     }
 
-    snapshot.forEach(function (doc) {
+        photos.forEach(function (d, i) {
+      const wrap = document.createElement("div");
+      wrap.style.marginTop = "14px";
+
       const img = document.createElement("img");
-      img.src = doc.data().image;
+      img.src = d.image;
       img.style.width = "100%";
       img.style.borderRadius = "8px";
-      img.style.marginTop = "10px";
-      galleryBody.appendChild(img);
+      wrap.appendChild(img);
+
+      const dl = document.createElement("button");
+      dl.textContent = "Save to my phone";
+      dl.style.marginTop = "8px";
+      dl.addEventListener("click", function () {
+        savePhoto(d.image, "photo-" + (i + 1) + ".jpg");
+      });
+      wrap.appendChild(dl);
+
+      galleryBody.appendChild(wrap);
     });
 
     galleryResult.textContent = "";
+    galleryLoaded = true;
   } catch (error) {
     galleryResult.textContent = "Could not load photos.";
   }
-});
-async function loadbackground() {
-  if (!eventId) {
-    return;
-  }
-
-  try {
-    const doc = await eventRef().get();
-    if (doc.exists && doc.data().cover) {
-      const style = document.body.style;
-      style.backgroundImage = "linear-gradient(rgba(23,23,23,0.7), rgba(23,23,23,0.7)), url('" + doc.data().cover + "')";
-      style.backgroundSize = "cover";
-      style.backgroundPosition = "center";
-      style.backgroundRepeat = "no-repeat";
-      style.backgroundAttachment = "fixed";
-      style.minHeight = "100vh";
-    }
-  } catch (error) {
-    // no cover photo, keep the plain dark background
-  }
 }
 
-loadDesign();
 /* ---------- Wishes wall ---------- */
 
 async function loadWishes() {
-  const wishList = document.getElementById("wishList");
-
   try {
     const snapshot = await eventRef().collection("wishes").orderBy("createdAt", "desc").limit(30).get();
     wishList.innerHTML = "";
@@ -275,7 +367,7 @@ async function loadWishes() {
       wishList.appendChild(p);
     });
   } catch (error) {
-    wishList.textContent = "";
+    wishList.textContent = "Could not load the wishes.";
   }
 }
 
@@ -284,7 +376,7 @@ document.getElementById("wishBtn").addEventListener("click", async function () {
   const wishResult = document.getElementById("wishResult");
   const wishBtn = document.getElementById("wishBtn");
   const message = wishInput.value.trim();
-  const name = guestName.value.trim() || "Guest";
+  const name = currentGuest ? String(currentGuest.name) : "Guest";
 
   if (message === "") {
     wishResult.textContent = "Please write your wish first.";
@@ -309,10 +401,8 @@ document.getElementById("wishBtn").addEventListener("click", async function () {
 
   wishBtn.disabled = false;
 });
-/* ---------- Help requests ---------- */
 
-let helpGuest = null;
-let helpUnsubscribers = [];
+/* ---------- Help requests ---------- */
 
 function statusText(status) {
   if (status === "resolved") {
@@ -347,7 +437,6 @@ function saveRequestId(id) {
 }
 
 function watchRequest(id) {
-  const helpList = document.getElementById("helpList");
   const row = document.createElement("p");
   helpList.prepend(row);
 
@@ -365,13 +454,16 @@ function watchRequest(id) {
   helpUnsubscribers.push(unsub);
 }
 
-function startHelp(g) {
-  helpGuest = g;
+function stopHelp() {
   helpUnsubscribers.forEach(function (u) {
     u();
   });
   helpUnsubscribers = [];
-  document.getElementById("helpList").innerHTML = "";
+  helpList.innerHTML = "";
+}
+
+function startHelp() {
+  stopHelp();
   savedRequestIds().forEach(watchRequest);
 }
 
@@ -381,7 +473,7 @@ document.getElementById("helpBtn").addEventListener("click", async function () {
   const helpBtn = document.getElementById("helpBtn");
   const message = helpInput.value.trim();
 
-  if (!helpGuest) {
+  if (!currentGuest) {
     return;
   }
 
@@ -395,9 +487,9 @@ document.getElementById("helpBtn").addEventListener("click", async function () {
 
   try {
     const ref = await eventRef().collection("requests").add({
-      name: String(helpGuest.name).slice(0, 60),
-      table: String(helpGuest.table).slice(0, 60),
-      seat: Number(helpGuest.seat),
+      name: String(currentGuest.name).slice(0, 60),
+      table: String(currentGuest.table).slice(0, 60),
+      seat: Number(currentGuest.seat),
       message: message.slice(0, 300),
       status: "open",
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -412,296 +504,276 @@ document.getElementById("helpBtn").addEventListener("click", async function () {
 
   helpBtn.disabled = false;
 });
+
 /* ---------- Navigation menu ---------- */
 
-const guestTabs = {
-    seat: [findBtn.closest(".card"), document.getElementById("welcomeCard"), tableCard],
-  event: [eventCard],
-  photos: [galleryCard],
-  wishes: [document.getElementById("wishCard")],
-  help: [document.getElementById("helpCard")]
-};
-
-function applyGuestTab(name) {
-  Object.keys(guestTabs).forEach(function (key) {
-    guestTabs[key].forEach(function (el) {
-      if (el) {
-        el.classList.toggle("tab-hidden", key !== name);
-      }
+function showTab(name) {
+  Object.keys(sections).forEach(function (key) {
+    sections[key].forEach(function (el) {
+      el.style.display = key === name ? "block" : "none";
     });
   });
+
+  if (name === "seat") {
+    loadTable();
+  }
+  if (name === "news") {
+    renderNews();
+  }
+  if (name === "event") {
+    renderEvent();
+  }
+  if (name === "photos") {
+    loadGallery();
+  }
+  if (name === "wishes") {
+    loadWishes();
+  }
 }
 
 const guestNav = createNav([
   { id: "seat", label: "Seat" },
+  { id: "news", label: "News" },
   { id: "event", label: "Event" },
   { id: "photos", label: "Photos" },
-    { id: "design", label: "Design" },
   { id: "wishes", label: "Wishes" },
   { id: "help", label: "Help" }
-], applyGuestTab);
+], showTab);
 
-function showGuestNav() {
-  guestNav.show();
-  guestNav.select("seat");
-}
-
-function hideGuestNav() {
-  guestNav.hide();
-  Object.keys(guestTabs).forEach(function (key) {
-    guestTabs[key].forEach(function (el) {
-      if (el) {
-        el.classList.remove("tab-hidden");
-      }
+function hideAllSections() {
+  Object.keys(sections).forEach(function (key) {
+    sections[key].forEach(function (el) {
+      el.style.display = "none";
     });
   });
 }
-/* ---------- Design ---------- */
 
-const defaultTheme = {
-  bg: "#171717",
-  card: "#222222",
-  accent: "#d6ad68",
-  text: "#d6ad68",
-  font: "Georgia, serif",
-  size: 16,
-  overlay: 70
-};
+/* ---------- Find my seat ---------- */
 
-const themeInputs = ["th_bg", "th_card", "th_accent", "th_text", "th_font", "th_size", "th_overlay"];
+findBtn.addEventListener("click", async function () {
+  const name = guestName.value.trim();
+  const phone = guestPhone.value.trim();
 
-function contrastColor(hex) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return lum > 0.6 ? "#171717" : "#ffffff";
-}
-
-function readThemeForm() {
-  return {
-    bg: document.getElementById("th_bg").value,
-    card: document.getElementById("th_card").value,
-    accent: document.getElementById("th_accent").value,
-    text: document.getElementById("th_text").value,
-    font: document.getElementById("th_font").value,
-    size: Number(document.getElementById("th_size").value),
-    overlay: Number(document.getElementById("th_overlay").value)
-  };
-}
-
-function fillThemeForm(t) {
-  document.getElementById("th_bg").value = t.bg;
-  document.getElementById("th_card").value = t.card;
-  document.getElementById("th_accent").value = t.accent;
-  document.getElementById("th_text").value = t.text;
-  document.getElementById("th_font").value = t.font;
-  document.getElementById("th_size").value = t.size;
-  document.getElementById("th_overlay").value = t.overlay;
-  updatePreview();
-}
-
-function updatePreview() {
-  const t = readThemeForm();
-  document.getElementById("th_sizeLabel").textContent = t.size;
-  document.getElementById("th_overlayLabel").textContent = t.overlay;
-
-  const el = document.getElementById("themePreview");
-  el.style.setProperty("--bg", t.bg);
-  el.style.setProperty("--card", t.card);
-  el.style.setProperty("--accent", t.accent);
-  el.style.setProperty("--text", t.text);
-  el.style.setProperty("--input-text", contrastColor(t.bg));
-  el.style.setProperty("--button-text", contrastColor(t.accent));
-  el.style.setProperty("--font", t.font);
-  el.style.setProperty("--font-size", t.size + "px");
-}
-
-themeInputs.forEach(function (id) {
-  document.getElementById(id).addEventListener("input", updatePreview);
-});
-
-async function loadTheme() {
-  try {
-    const doc = await eventRef().get();
-    const saved = doc.exists && doc.data().theme ? doc.data().theme : {};
-    fillThemeForm(Object.assign({}, defaultTheme, saved));
-  } catch (error) {
-    document.getElementById("themeResult").textContent = "Error: " + error.message;
-  }
-}
-
-document.getElementById("saveThemeBtn").addEventListener("click", async function () {
-  const themeResult = document.getElementById("themeResult");
-  themeResult.textContent = "Saving...";
-  try {
-    await eventRef().set({ theme: readThemeForm() }, { merge: true });
-    themeResult.textContent = "Design saved. Guests will see it the next time they open the page.";
-  } catch (error) {
-    themeResult.textContent = "Error: " + error.message;
-  }
-});
-
-document.getElementById("resetThemeBtn").addEventListener("click", async function () {
-  const themeResult = document.getElementById("themeResult");
-  fillThemeForm(defaultTheme);
-  try {
-    await eventRef().update({ theme: firebase.firestore.FieldValue.delete() });
-    themeResult.textContent = "Design reset to the Elite default.";
-  } catch (error) {
-    themeResult.textContent = "Error: " + error.message;
-  }
-});
-
-auth.onAuthStateChanged(function (user) {
-  if (user && eventId) {
-    loadTheme();
-  }
-});
-/* ---------- Design ---------- */
-
-function contrastColor(hex) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return lum > 0.6 ? "#171717" : "#ffffff";
-}
-
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
-}
-
-async function loadDesign() {
-  if (!eventId) {
+  if (name === "" || phone === "") {
+    result.textContent = "Please enter your name and phone number.";
     return;
   }
 
+  result.textContent = "Searching...";
+
   try {
-    const doc = await eventRef().get();
-    if (!doc.exists) {
+    const doc = await eventRef().collection("guests").doc(phone).get();
+
+    let found = null;
+    if (doc.exists) {
+      const g = doc.data();
+      if (String(g.name).toLowerCase() === name.toLowerCase()) {
+        found = g;
+      }
+    }
+
+    if (!found) {
+      result.textContent = "Sorry, we could not find you. Please check your name and phone number.";
       return;
     }
 
-    const e = doc.data();
-    const t = e.theme || {};
-    const root = document.documentElement.style;
+    currentPhone = phone;
+    currentGuest = found;
+    galleryLoaded = false;
+    result.textContent = "";
 
-    if (t.bg) {
-      root.setProperty("--bg", t.bg);
-      root.setProperty("--input-text", contrastColor(t.bg));
-    }
-    if (t.card) {
-      root.setProperty("--card", t.card);
-    }
-    if (t.accent) {
-      root.setProperty("--accent", t.accent);
-      root.setProperty("--button-text", contrastColor(t.accent));
-    }
-    if (t.text) {
-      root.setProperty("--text", t.text);
-    }
-    if (t.font) {
-      root.setProperty("--font", t.font);
-    }
-    if (t.size) {
-      root.setProperty("--font-size", t.size + "px");
-    }
-
-    if (e.cover) {
-      const alpha = (t.overlay === undefined ? 70 : Number(t.overlay)) / 100;
-      const overlay = hexToRgba(t.bg || "#171717", alpha);
-      const style = document.body.style;
-      style.backgroundImage = "linear-gradient(" + overlay + ", " + overlay + "), url('" + e.cover + "')";
-      style.backgroundSize = "cover";
-      style.backgroundPosition = "center";
-      style.backgroundRepeat = "no-repeat";
-      style.backgroundAttachment = "fixed";
-      style.minHeight = "100vh";
-    }
+    await showWelcome(found);
+    startHelp();
+    findCard.style.display = "none";
+    guestNav.show();
+    guestNav.select("seat");
   } catch (error) {
-    // keep the default design
+    result.textContent = "Error: " + error.message;
   }
-}
-/* ---------- Welcome screen ---------- */
-
-const welcomeCard = document.getElementById("welcomeCard");
-const findCard = findBtn.closest(".card");
-
-function greetingForNow() {
-  const h = new Date().getHours();
-  if (h < 12) {
-    return "Good morning";
-  }
-  if (h < 17) {
-    return "Good afternoon";
-  }
-  return "Good evening";
-}
-
-function tableLabel(t) {
-  const s = String(t);
-  return /table/i.test(s) ? s : "Table " + s;
-}
-
-async function showWelcome(g) {
-  let e = {};
-
-  try {
-    const doc = await eventRef().get();
-    if (doc.exists) {
-      e = doc.data();
-    }
-  } catch (error) {
-    // use the default texts
-  }
-
-  const firstRaw = String(g.name).trim().split(/\s+/)[0];
-  const first = firstRaw.charAt(0).toUpperCase() + firstRaw.slice(1);
-
-  document.getElementById("wGreeting").textContent = greetingForNow();
-  document.getElementById("wName").textContent = "Welcome, " + first + "!";
-  document.getElementById("wEvent").textContent = e.eventName || "";
-  document.getElementById("wLine").textContent = e.welcomeLine || "You're warmly invited to celebrate this special day.";
-
-  const pill = document.getElementById("wDate");
-  pill.textContent = e.date || "";
-  pill.style.display = e.date ? "inline-block" : "none";
-
-  document.getElementById("wSeat").textContent = tableLabel(g.table) + " • Seat " + g.seat;
-  document.getElementById("wNote").textContent = e.welcomeNote || "Your seat is ready. We look forward to seeing you.";
-
-  document.getElementById("welcomeAction").appendChild(arriveBtn);
-  document.getElementById("welcomeAction").appendChild(arriveResult);
-
-  findCard.classList.add("gone");
-  welcomeCard.style.display = "block";
-}
+});
 
 document.getElementById("notYouBtn").addEventListener("click", function () {
-  welcomeCard.style.display = "none";
-  findCard.classList.remove("gone");
-
-  findCard.appendChild(arriveBtn);
-  findCard.appendChild(arriveResult);
-  arriveBtn.style.display = "none";
-  arriveResult.textContent = "";
-
-  eventCard.style.display = "none";
-  tableCard.style.display = "none";
-  galleryCard.style.display = "none";
-  ["wishCard", "helpCard"].forEach(function (id) {
-    const el = document.getElementById(id);
-    if (el) {
-      el.style.display = "none";
-    }
-  });
-
-  hideGuestNav();
+  stopHelp();
+  hideAllSections();
+  guestNav.hide();
+  currentGuest = null;
+  currentPhone = "";
+  findCard.style.display = "block";
   result.textContent = "";
   guestName.value = "";
   guestPhone.value = "";
 });
+
+loadDesign();
+/* ---------- Photo gallery with guest uploads ---------- */
+
+function resizeImage(file, maxSize) {
+  return new Promise(function (resolve, reject) {
+    const reader = new FileReader();
+    reader.onerror = function () {
+      reject(new Error("Could not read the photo."));
+    };
+    reader.onload = function () {
+      const img = new Image();
+      img.onerror = function () {
+        reject(new Error("This file is not a valid image."));
+      };
+      img.onload = function () {
+        let w = img.width;
+        let h = img.height;
+        if (w > h && w > maxSize) {
+          h = Math.round(h * maxSize / w);
+          w = maxSize;
+        } else if (h >= w && h > maxSize) {
+          w = Math.round(w * maxSize / h);
+          h = maxSize;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.7));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function millis(d) {
+  return d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : 0;
+}
+
+async function loadGallery() {
+  if (galleryLoaded) {
+    return;
+  }
+
+  galleryResult.textContent = "Loading photos...";
+  galleryBody.innerHTML = "";
+
+  try {
+    const organiser = await eventRef().collection("gallery").orderBy("createdAt", "desc").limit(20).get();
+        const guests = await eventRef().collection("guestPhotos").where("status", "==", "approved").limit(60).get();
+
+    const photos = [];
+    organiser.forEach(function (doc) {
+      photos.push(doc.data());
+    });
+    guests.forEach(function (doc) {
+      photos.push(doc.data());
+    });
+
+    if (photos.length === 0) {
+      galleryResult.textContent = "No photos have been added yet.";
+      return;
+    }
+
+    photos.sort(function (a, b) {
+      return millis(b) - millis(a);
+    });
+
+    photos.forEach(function (d) {
+      const img = document.createElement("img");
+      img.src = d.image;
+      img.style.width = "100%";
+      img.style.borderRadius = "8px";
+      img.style.marginTop = "10px";
+      galleryBody.appendChild(img);
+    });
+
+    galleryResult.textContent = "";
+    galleryLoaded = true;
+  } catch (error) {
+    galleryResult.textContent = "Could not load photos.";
+  }
+}
+
+function uploadCountKey() {
+  return "photos-" + eventId + "-" + currentPhone;
+}
+
+function uploadCount() {
+  try {
+    return Number(localStorage.getItem(uploadCountKey()) || "0");
+  } catch (e) {
+    return 0;
+  }
+}
+
+function addUploadCount() {
+  try {
+    localStorage.setItem(uploadCountKey(), String(uploadCount() + 1));
+  } catch (e) {
+    // storage not available
+  }
+}
+
+document.getElementById("guestPhotoBtn").addEventListener("click", async function () {
+  const input = document.getElementById("guestPhotoInput");
+  const msg = document.getElementById("guestPhotoResult");
+  const btn = document.getElementById("guestPhotoBtn");
+  const file = input.files[0];
+
+  if (!currentGuest) {
+    return;
+  }
+
+  if (!file) {
+    msg.textContent = "Please choose a photo first.";
+    return;
+  }
+
+    if (uploadCount() >= 50) {
+        msg.textContent = "You have reached the limit of 50 photos.";
+    return;
+  }
+
+  btn.disabled = true;
+  msg.textContent = "Uploading...";
+
+  try {
+    const dataUrl = await resizeImage(file, 900);
+    if (dataUrl.length > 700000) {
+      msg.textContent = "This photo is too large. Try another one.";
+      btn.disabled = false;
+      return;
+    }
+
+    await eventRef().collection("guestPhotos").add({
+      name: String(currentGuest.name).slice(0, 60),
+      image: dataUrl,
+      status: "pending",
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    addUploadCount();
+    input.value = "";
+    msg.textContent = "Thank you! Your photo was sent. It will appear in the gallery once the organiser approves it.";
+  } catch (error) {
+    msg.textContent = "Could not upload your photo. Please try again.";
+  }
+
+  btn.disabled = false;
+});
+async function savePhoto(dataUrl, fileName) {
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
+    const file = new File([blob], fileName, { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: fileName });
+      return;
+    }
+  } catch (error) {
+    if (error && error.name === "AbortError") {
+      return;
+    }
+  }
+
+  const a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}

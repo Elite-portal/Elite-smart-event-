@@ -720,3 +720,222 @@ auth.onAuthStateChanged(function (user) {
     adminNav.hide();
   }
 });
+/* ---------- Guest photos (approval) ---------- */
+
+async function loadGuestPhotos() {
+  const list = document.getElementById("guestPhotosList");
+  const msg = document.getElementById("guestPhotosMsg");
+
+  try {
+    const snapshot = await eventRef().collection("guestPhotos").limit(60).get();
+    const items = [];
+    snapshot.forEach(function (doc) {
+      items.push({ id: doc.id, data: doc.data() });
+    });
+
+    items.sort(function (a, b) {
+      const pa = a.data.status === "pending" ? 0 : 1;
+      const pb = b.data.status === "pending" ? 0 : 1;
+      if (pa !== pb) {
+        return pa - pb;
+      }
+      const ta = a.data.createdAt && a.data.createdAt.toMillis ? a.data.createdAt.toMillis() : 0;
+      const tb = b.data.createdAt && b.data.createdAt.toMillis ? b.data.createdAt.toMillis() : 0;
+      return tb - ta;
+    });
+
+    list.innerHTML = "";
+    let pending = 0;
+
+    items.forEach(function (item) {
+      const d = item.data;
+      const row = document.createElement("div");
+      row.style.marginBottom = "22px";
+
+      const img = document.createElement("img");
+      img.src = d.image;
+      img.style.width = "100%";
+      img.style.borderRadius = "8px";
+      row.appendChild(img);
+
+      const p = document.createElement("p");
+      p.textContent = "From " + d.name + " — " + (d.status === "pending" ? "Waiting for approval" : "Approved");
+      row.appendChild(p);
+
+      if (d.status === "pending") {
+        pending++;
+
+        const okBtn = document.createElement("button");
+        okBtn.textContent = "Approve";
+        okBtn.style.width = "48%";
+        okBtn.style.marginRight = "4%";
+        okBtn.addEventListener("click", async function () {
+          try {
+            await eventRef().collection("guestPhotos").doc(item.id).update({ status: "approved" });
+            loadGuestPhotos();
+          } catch (error) {
+            msg.textContent = "Error: " + error.message;
+          }
+        });
+        row.appendChild(okBtn);
+
+        const noBtn = document.createElement("button");
+        noBtn.textContent = "Reject";
+        noBtn.style.width = "48%";
+        noBtn.addEventListener("click", async function () {
+          if (!confirm("Reject and delete this photo?")) {
+            return;
+          }
+          try {
+            await eventRef().collection("guestPhotos").doc(item.id).delete();
+            loadGuestPhotos();
+          } catch (error) {
+            msg.textContent = "Error: " + error.message;
+          }
+        });
+        row.appendChild(noBtn);
+      } else {
+        const rmBtn = document.createElement("button");
+        rmBtn.textContent = "Remove from gallery";
+        rmBtn.addEventListener("click", async function () {
+          if (!confirm("Remove this photo from the gallery?")) {
+            return;
+          }
+          try {
+            await eventRef().collection("guestPhotos").doc(item.id).delete();
+            loadGuestPhotos();
+          } catch (error) {
+            msg.textContent = "Error: " + error.message;
+          }
+        });
+        row.appendChild(rmBtn);
+      }
+
+      list.appendChild(row);
+    });
+
+    msg.textContent = pending === 0 ? "No photos waiting for approval." : pending + " photo(s) waiting for approval.";
+  } catch (error) {
+    msg.textContent = "Error: " + error.message;
+  }
+}
+
+document.getElementById("refreshGuestPhotosBtn").addEventListener("click", loadGuestPhotos);
+
+auth.onAuthStateChanged(function (user) {
+  if (user && eventId) {
+    loadGuestPhotos();
+  }
+});
+/* ---------- Design (safe to paste twice) ---------- */
+
+(function () {
+  if (!document.getElementById("saveThemeBtn")) {
+    return;
+  }
+
+  const defaults = {
+    bg: "#171717",
+    card: "#222222",
+    accent: "#d6ad68",
+    text: "#d6ad68",
+    font: "Georgia, serif",
+    size: 16,
+    overlay: 70
+  };
+
+  const ids = ["th_bg", "th_card", "th_accent", "th_text", "th_font", "th_size", "th_overlay"];
+
+  function contrast(hex) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#171717" : "#ffffff";
+  }
+
+  function readForm() {
+    return {
+      bg: document.getElementById("th_bg").value,
+      card: document.getElementById("th_card").value,
+      accent: document.getElementById("th_accent").value,
+      text: document.getElementById("th_text").value,
+      font: document.getElementById("th_font").value,
+      size: Number(document.getElementById("th_size").value),
+      overlay: Number(document.getElementById("th_overlay").value)
+    };
+  }
+
+  function preview() {
+    const t = readForm();
+    document.getElementById("th_sizeLabel").textContent = t.size;
+    document.getElementById("th_overlayLabel").textContent = t.overlay;
+
+    const el = document.getElementById("themePreview");
+    el.style.setProperty("--bg", t.bg);
+    el.style.setProperty("--card", t.card);
+    el.style.setProperty("--accent", t.accent);
+    el.style.setProperty("--text", t.text);
+    el.style.setProperty("--input-text", contrast(t.bg));
+    el.style.setProperty("--button-text", contrast(t.accent));
+    el.style.setProperty("--font", t.font);
+    el.style.setProperty("--font-size", t.size + "px");
+  }
+
+  function fillForm(t) {
+    document.getElementById("th_bg").value = t.bg;
+    document.getElementById("th_card").value = t.card;
+    document.getElementById("th_accent").value = t.accent;
+    document.getElementById("th_text").value = t.text;
+    document.getElementById("th_font").value = t.font;
+    document.getElementById("th_size").value = t.size;
+    document.getElementById("th_overlay").value = t.overlay;
+    preview();
+  }
+
+  const msg = document.getElementById("themeResult");
+
+  ids.forEach(function (id) {
+    document.getElementById(id).addEventListener("input", preview);
+  });
+
+  document.getElementById("saveThemeBtn").addEventListener("click", async function () {
+    msg.textContent = "Saving...";
+    try {
+      await eventRef().set({ theme: readForm() }, { merge: true });
+      msg.textContent = "Design saved. Guests will see it the next time they open the page.";
+    } catch (error) {
+      msg.textContent = "Error: " + error.message;
+    }
+  });
+
+  document.getElementById("resetThemeBtn").addEventListener("click", async function () {
+    fillForm(defaults);
+    try {
+      await eventRef().update({ theme: firebase.firestore.FieldValue.delete() });
+      msg.textContent = "Design reset to the Elite default.";
+    } catch (error) {
+      msg.textContent = "Error: " + error.message;
+    }
+  });
+
+  const card = document.getElementById("saveThemeBtn").closest(".card");
+  if (typeof adminTabs !== "undefined" && !adminTabs.design) {
+    adminTabs.design = [card];
+    if (typeof adminNav !== "undefined" && adminNav.add) {
+      adminNav.add({ id: "design", label: "Design" });
+    }
+  }
+
+  auth.onAuthStateChanged(async function (user) {
+    if (!user || !eventId) {
+      return;
+    }
+    try {
+      const doc = await eventRef().get();
+      const saved = doc.exists && doc.data().theme ? doc.data().theme : {};
+      fillForm(Object.assign({}, defaults, saved));
+    } catch (error) {
+      msg.textContent = "Error: " + error.message;
+    }
+  });
+})();

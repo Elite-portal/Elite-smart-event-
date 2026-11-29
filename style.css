@@ -76,6 +76,10 @@ a {
   display: none !important;
 }
 
+.gone {
+  display: none !important;
+}
+
 .navbar {
   position: fixed;
   top: 0;
@@ -109,9 +113,6 @@ a {
 body.has-nav {
   padding-left: 76px;
   padding-right: 12px;
-}
-.gone {
-  display: none !important;
 }
 
 .welcome {
