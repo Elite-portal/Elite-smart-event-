@@ -4,10 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ELITE - Organiser</title>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display&family=Great+Vibes&family=Dancing+Script&family=Montserrat&family=Lora&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display&family=Great+Vibes&family=Dancing+Script&family=Montserrat&family=Lora&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
+    <script>
+    window.onerror = function (msg, src, line) {
+      var d = document.createElement("div");
+      d.style.cssText = "position:fixed;top:0;left:0;right:0;background:#b00020;color:#fff;padding:8px;font-size:12px;z-index:9999;text-align:left";
+      d.textContent = "Error: " + msg + " (" + String(src).split("/").pop() + ", line " + line + ")";
+      document.body.appendChild(d);
+    };
+    </script>
   <h1>ELITE</h1>
   <p>Organiser Page</p>
 
@@ -23,6 +31,159 @@
 
     <div id="eventsArea" style="display:none">
             <div class="card">
+        <h2>Live Dashboard</h2>
+        <p id="db_summary" style="font-size:1.3em; font-weight:bold"></p>
+        <div id="db_stats"></div>
+        <h3>Happening now</h3>
+        <p id="db_now"></p>
+        <h3>Up next</h3>
+        <p id="db_next"></p>
+        <h3>Recent check-ins</h3>
+        <div id="db_recent"></div>
+        <h3>Not yet arrived</h3>
+        <div id="db_missing"></div>
+            </div>
+            <div class="card">
+        <h2>Agenda</h2>
+        <input type="time" id="pg_time">
+        <input type="text" id="pg_title" placeholder="Activity (e.g. Bride entrance)">
+        <input type="text" id="pg_speaker" placeholder="Speaker or MC (optional)">
+        <button id="pg_addBtn">Add to Agenda</button>
+        <p id="pg_msg"></p>
+        <div id="pg_list"></div>
+            </div>
+      <div class="card">
+        <h2>My Events</h2>
+        <div id="eventsList"></div>
+      </div>
+      <div class="card">
+        <h2>Create New Event</h2>
+        <input type="text" id="newEventName" placeholder="Event name (e.g. Mary and John's Wedding)">
+        <button id="createEventBtn">Create Event</button>
+        <p id="createEventResult"></p>
+      </div>
+    </div>
+
+    <div id="eventArea" style="display:none">
+
+      <div class="card">
+        <h2 id="eventTitle"></h2>
+        <p>Guest link for the QR code:</p>
+        <p id="guestLink" style="word-break:break-all"></p>
+        <button id="copyLinkBtn">Copy Guest Link</button>
+        <p id="copyResult"></p>
+        <h2 style="margin-top:30px">Guest Requests</h2>
+        <p id="requestCount"></p>
+        <div id="requestList"></div>
+        <p><a href="admin.html">Back to all events</a></p>
+      </div>
+
+      <div class="card">
+        <h2>Add Guest</h2>
+        <input type="text" id="newName" placeholder="Guest full name">
+        <input type="tel" id="newPhone" placeholder="Guest phone number">
+        <input type="number" id="newSeat" placeholder="Seat number">
+        <input type="text" id="newTable" placeholder="Table (e.g. Table 1)">
+        <select id="newCategory">
+          <option value="General">General</option>
+          <option value="Family">Family</option>
+          <option value="Relatives">Relatives</option>
+          <option value="Friends">Friends</option>
+          <option value="VIP">VIP</option>
+          <option value="VVIP">VVIP</option>
+          <option value="Special invited guest">Special invited guest</option>
+          <option value="Work colleagues">Work colleagues</option>
+        </select>
+        <button id="addBtn">Add Guest</button>
+        <p id="adminResult"></p>
+
+        <h2 style="margin-top:30px">Bulk Import</h2>
+        <p>One guest per line: Name, Phone, Seat, Table, Category (category is optional)</p>
+        <textarea id="bulkInput" rows="8" placeholder="Mary Banda, 0971111111, 1, Table 1, VIP&#10;John Phiri, 0972222222, 48, Table 6" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-bottom:14px;border:1px solid #D6AD68;border-radius:8px;background-color:#171717;color:#fff;font-size:16px"></textarea>
+        <button id="bulkBtn">Import Guests</button>
+        <p id="bulkResult"></p>
+      </div>
+
+      <div class="card">
+        <h2>Guest List</h2>
+        <input type="text" id="guestSearch" placeholder="Search by name, phone or table">
+        <select id="categoryFilter">
+          <option value="All">All categories</option>
+          <option value="General">General</option>
+          <option value="Family">Family</option>
+          <option value="Relatives">Relatives</option>
+          <option value="Friends">Friends</option>
+          <option value="VIP">VIP</option>
+          <option value="VVIP">VVIP</option>
+          <option value="Special invited guest">Special invited guest</option>
+          <option value="Work colleagues">Work colleagues</option>
+        </select>
+        <button id="refreshBtn">Refresh List</button>
+        <button id="rebuildBtn" style="margin-top:10px">Update Tablemate Lists</button>
+        <p id="rebuildResult"></p>
+        <p id="guestCount"></p>
+        <div id="guestList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Wishes Wall</h2>
+        <button id="copyWishesBtn">Copy All Wishes</button>
+        <button id="downloadWishesBtn" style="margin-top:10px">Download Wishes (Text File)</button>
+        <p id="wishesMsg"></p>
+        <div id="adminWishes"></div>
+      </div>
+
+      <div class="card">
+        <h2>Event Details</h2>
+
+        <p>Cover photo (background of the guest page):</p>
+        <input type="file" id="coverInput" accept="image/*">
+        <button id="saveCoverBtn">Save Cover Photo</button>
+        <button id="removeCoverBtn" style="margin-top:10px">Remove Cover Photo</button>
+        <p id="coverResult"></p>
+        <img id="coverPreview" style="width:100%; border-radius:8px; margin-bottom:20px; display:none">
+
+        <input type="text" id="ev_eventName" placeholder="Event name">
+        <input type="text" id="ev_date" placeholder="Date (e.g. Saturday, 12 December 2026)">
+        <input type="text" id="ev_venue" placeholder="Venue">
+                <input type="text" id="ev_venueAddress" placeholder="Venue address for directions (e.g. hotel name, street, city)">
+        <input type="text" id="ev_mapLink" placeholder="Map link (starts with https)">
+        <input type="text" id="ev_parking" placeholder="Parking info">
+        <input type="text" id="ev_dressCode" placeholder="Dress code">
+                <textarea id="ev_dressDetails" rows="4" placeholder="Dress code instructions (e.g. Men: dark suit and gold tie. Ladies: floor-length gowns in gold or champagne. Please avoid white.)"></textarea>
+        <p>Dress code reference photo:</p>
+        <input type="file" id="dressPhotoInput" accept="image/*">
+        <button id="saveDressPhotoBtn">Save Dress Code Photo</button>
+        <button id="removeDressPhotoBtn" style="margin-top:10px">Remove Dress Code Photo</button>
+        <p id="dressPhotoMsg"></p>
+        <img id="dressPreview" style="width:100%; border-radius:8px; margin-bottom:20px; display:none">
+        <input type="text" id="ev_wifi" placeholder="Wi-Fi details">
+        <input type="text" id="ev_announcement" placeholder="Announcement (shown in the News tab)">
+        <input type="text" id="ev_timetable" placeholder="Timetable: 2:00 PM Arrive | 3:00 PM Ceremony">
+                <textarea id="ev_menu" rows="6" placeholder="Menu, one course per line:&#10;Starters: Samosas, Spring rolls&#10;Main course: Grilled chicken, Pilau rice&#10;Dessert: Wedding cake&#10;Drinks: Water, Juice"></textarea>
+        <input type="text" id="ev_welcomeLine" placeholder="Welcome line (e.g. You're warmly invited to celebrate our special day)">
+        <input type="text" id="ev_welcomeNote" placeholder="Seat message (e.g. Your seat is ready. We look forward to seeing you.)">
+                <select id="ev_showTablemates">
+          <option value="">Show "Your Tablemates" to guests</option>
+          <option value="no">Hide tablemates from guests</option>
+                </select>
+        <button id="saveEventBtn">Save Event Details</button>
+        <p id="eventResult"></p>
+      </div>
+
+      <div class="card">
+        <h2>Photo Gallery</h2>
+        <input type="file" id="photoInput" accept="image/*">
+        <button id="uploadPhotoBtn">Upload Photo</button>
+        <p id="photoResult"></p>
+        <div id="photoPreview"></div>
+        <h2 style="margin-top:30px">Guest Photos</h2>
+        <button id="refreshGuestPhotosBtn">Refresh Guest Photos</button>
+        <p id="guestPhotosMsg"></p>
+        <div id="guestPhotosList"></div>
+      </div>
+
+      <div class="card">
         <h2>Design</h2>
 
         <p>Background colour</p>
@@ -63,95 +224,8 @@
         <button id="saveThemeBtn">Save Design</button>
         <button id="resetThemeBtn" style="margin-top:10px">Reset to Elite Default</button>
         <p id="themeResult"></p>
-            </div>
-      <div class="card">
-        <h2>My Events</h2>
-        <div id="eventsList"></div>
-      </div>
-      <div class="card">
-        <h2>Create New Event</h2>
-        <input type="text" id="newEventName" placeholder="Event name (e.g. Mary and John's Wedding)">
-        <button id="createEventBtn">Create Event</button>
-        <p id="createEventResult"></p>
-      </div>
-    </div>
-
-    <div id="eventArea" style="display:none">
-      <div class="card">
-        <h2 id="eventTitle"></h2>
-        <p>Guest link for the QR code:</p>
-        <p id="guestLink" style="word-break:break-all"></p>
-        <button id="copyLinkBtn">Copy Guest Link</button>
-        <p id="copyResult"></p>
-                <h2 style="margin-top:30px">Guest Requests</h2>
-        <p id="requestCount"></p>
-        <div id="requestList"></div>
-        <p><a href="admin.html" style="color:#D6AD68">Back to all events</a></p>
       </div>
 
-      <div class="card">
-        <h2>Add Guest</h2>
-        <input type="text" id="newName" placeholder="Guest full name">
-        <input type="tel" id="newPhone" placeholder="Guest phone number">
-        <input type="number" id="newSeat" placeholder="Seat number">
-        <input type="text" id="newTable" placeholder="Table (e.g. Table 1)">
-        <button id="addBtn">Add Guest</button>
-        <p id="adminResult"></p>
-      </div>
-
-      <div class="card">
-        <h2>Guest List</h2>
-        <button id="refreshBtn">Refresh List</button>
-        <button id="rebuildBtn" style="margin-top:10px">Update Tablemate Lists</button>
-        <p id="rebuildResult"></p>
-        <p id="guestCount"></p>
-        <div id="guestList"></div>
-                <h2 style="margin-top:30px">Wishes Wall</h2>
-        <button id="copyWishesBtn">Copy All Wishes</button>
-        <button id="downloadWishesBtn" style="margin-top:10px">Download Wishes (Text File)</button>
-        <p id="wishesMsg"></p>
-        <div id="adminWishes"></div>
-      </div>
-
-      <div class="card">
-        <h2>Event Details</h2>
-                <p>Cover photo (background of the guest page):</p>
-        <input type="file" id="coverInput" accept="image/*">
-        <button id="saveCoverBtn">Save Cover Photo</button>
-        <button id="removeCoverBtn" style="margin-top:10px">Remove Cover Photo</button>
-        <p id="coverResult"></p>
-        <img id="coverPreview" style="width:100%; border-radius:8px; margin-bottom:20px; display:none">
-        <input type="text" id="ev_eventName" placeholder="Event name">
-        <input type="text" id="ev_date" placeholder="Date (e.g. Saturday, 12 December 2026)">
-        <input type="text" id="ev_venue" placeholder="Venue">
-        <input type="text" id="ev_mapLink" placeholder="Map link (starts with https)">
-        <input type="text" id="ev_parking" placeholder="Parking info">
-        <input type="text" id="ev_dressCode" placeholder="Dress code">
-        <input type="text" id="ev_wifi" placeholder="Wi-Fi details">
-        <input type="text" id="ev_announcement" placeholder="Announcement (optional)">
-        <input type="text" id="ev_timetable" placeholder="Timetable: 2:00 PM Arrive | 3:00 PM Ceremony">
-                <input type="text" id="ev_welcomeLine" placeholder="Welcome line (e.g. You're warmly invited to celebrate our special day)">
-        <input type="text" id="ev_welcomeNote" placeholder="Seat message (e.g. Your seat is ready. We look forward to seeing you.)">
-        <button id="saveEventBtn">Save Event Details</button>
-        <p id="eventResult"></p>
-                <h2 style="margin-top:30px">Bulk Import</h2>
-        <p>One guest per line: Name, Phone, Seat, Table</p>
-        <textarea id="bulkInput" rows="8" placeholder="Mary Banda, 0971111111, 1, Table 1&#10;John Phiri, 0972222222, 48, Table 6" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-bottom:14px;border:1px solid #D6AD68;border-radius:8px;background-color:#171717;color:#fff;font-size:16px"></textarea>
-        <button id="bulkBtn">Import Guests</button>
-        <p id="bulkResult"></p>
-      </div>
-
-      <div class="card">
-        <h2>Photo Gallery</h2>
-        <input type="file" id="photoInput" accept="image/*">
-        <button id="uploadPhotoBtn">Upload Photo</button>
-        <p id="photoResult"></p>
-        <div id="photoPreview"></div>
-                <h2 style="margin-top:30px">Guest Photos</h2>
-        <button id="refreshGuestPhotosBtn">Refresh Guest Photos</button>
-        <p id="guestPhotosMsg"></p>
-        <div id="guestPhotosList"></div>
-      </div>
     </div>
 
     <div class="card">
@@ -159,11 +233,14 @@
     </div>
   </div>
 
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="firebase-config.js"></script>
-  <script src="nav.js"></script>
-  <script src="admin.js"></script>
+  <script src="firebase-config.js?v=4"></script>
+  <script src="nav.js?v=4"></script>
+    <script src="admin.js?v=4"></script>
+  <script src="admin-dress.js?v=5"></script>
+    <script src="admin-programme.js?v=6"></script>
+    <script src="admin-dashboard.js?v=7"></script>
 </body>
 </html>

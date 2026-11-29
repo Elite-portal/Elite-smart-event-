@@ -24,6 +24,11 @@ const tableCard = document.getElementById("tableCard");
 const tableBody = document.getElementById("tableBody");
 const newsCard = document.getElementById("newsCard");
 const newsBody = document.getElementById("newsBody");
+const programmeCard = document.getElementById("programmeCard");
+const programmeNow = document.getElementById("programmeNow");
+const programmeBody = document.getElementById("programmeBody");
+const menuCard = document.getElementById("menuCard");
+const menuBody = document.getElementById("menuBody");
 const eventCard = document.getElementById("eventCard");
 const eventBody = document.getElementById("eventBody");
 const galleryCard = document.getElementById("galleryCard");
@@ -37,6 +42,8 @@ const helpList = document.getElementById("helpList");
 const sections = {
   seat: [welcomeCard, tableCard],
   news: [newsCard],
+    programme: [programmeCard],
+    menu: [menuCard],
   event: [eventCard],
   photos: [galleryCard],
   wishes: [wishCard],
@@ -48,6 +55,7 @@ let currentGuest = null;
 let eventData = null;
 let galleryLoaded = false;
 let helpUnsubscribers = [];
+let tablematesOn = true;
 
 /* ---------- Helpers ---------- */
 
@@ -166,10 +174,15 @@ async function showWelcome(g) {
   const e = await getEventData();
 
   const firstRaw = String(g.name).trim().split(/\s+/)[0];
+    tablematesOn = e.showTablemates !== "no";
   const first = firstRaw.charAt(0).toUpperCase() + firstRaw.slice(1);
 
   document.getElementById("wGreeting").textContent = greetingForNow();
   document.getElementById("wName").textContent = "Welcome, " + first + "!";
+    const catPill = document.getElementById("wCategory");
+  const cat = g.category && g.category !== "General" ? g.category : "";
+  catPill.textContent = cat;
+  catPill.style.display = cat ? "inline-block" : "none";
   document.getElementById("wEvent").textContent = e.eventName || "";
   document.getElementById("wLine").textContent = e.welcomeLine || "You're warmly invited to celebrate this special day.";
 
@@ -273,11 +286,43 @@ async function renderEvent() {
     count++;
   }
 
+    const destination = e.venueAddress || e.venue;
+  if (destination) {
+    const p = document.createElement("p");
+    const a = document.createElement("a");
+    a.href = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destination);
+    a.textContent = "Get directions";
+    a.target = "_blank";
+    p.appendChild(a);
+    eventBody.appendChild(p);
+    count++;
+  }
   if (addLine(eventBody, "Parking", e.parking)) {
     count++;
   }
   if (addLine(eventBody, "Dress code", e.dressCode)) {
     count++;
+  }
+    if (e.dressDetails) {
+    const p = document.createElement("p");
+    p.textContent = e.dressDetails;
+    eventBody.appendChild(p);
+    count++;
+  }
+
+  try {
+    const dressDoc = await eventRef().collection("assets").doc("dress").get();
+    if (dressDoc.exists && dressDoc.data().image) {
+      const img = document.createElement("img");
+      img.src = dressDoc.data().image;
+      img.style.width = "100%";
+      img.style.borderRadius = "8px";
+      img.style.margin = "8px 0";
+      eventBody.appendChild(img);
+      count++;
+    }
+  } catch (error) {
+    // no dress code photo
   }
   if (addLine(eventBody, "Wi-Fi", e.wifi)) {
     count++;
@@ -510,7 +555,8 @@ document.getElementById("helpBtn").addEventListener("click", async function () {
 function showTab(name) {
   Object.keys(sections).forEach(function (key) {
     sections[key].forEach(function (el) {
-      el.style.display = key === name ? "block" : "none";
+            const hide = el === tableCard && !tablematesOn;
+      el.style.display = key === name && !hide ? "block" : "none";
     });
   });
 
@@ -520,6 +566,12 @@ function showTab(name) {
   if (name === "news") {
     renderNews();
   }
+    if (name === "menu") {
+    renderMenu();
+    }
+    if (name === "programme") {
+    startProgramme();
+    }
   if (name === "event") {
     renderEvent();
   }
@@ -534,6 +586,8 @@ function showTab(name) {
 const guestNav = createNav([
   { id: "seat", label: "Seat" },
   { id: "news", label: "News" },
+    { id: "programme", label: "Agenda" },
+    { id: "menu", label: "Menu" },
   { id: "event", label: "Event" },
   { id: "photos", label: "Photos" },
   { id: "wishes", label: "Wishes" },
@@ -776,4 +830,125 @@ async function savePhoto(dataUrl, fileName) {
   document.body.appendChild(a);
   a.click();
   a.remove();
+}
+/* ---------- Menu ---------- */
+
+async function renderMenu() {
+  const e = await getEventData(true);
+  menuBody.innerHTML = "";
+
+  const lines = String(e.menu || "").split("\n");
+  let count = 0;
+
+  lines.forEach(function (line) {
+    const text = line.trim();
+    if (text === "") {
+      return;
+    }
+    count++;
+
+    const colon = text.indexOf(":");
+    if (colon === -1) {
+      const p = document.createElement("p");
+      p.textContent = text;
+      menuBody.appendChild(p);
+      return;
+    }
+
+    const h = document.createElement("h3");
+    h.textContent = text.slice(0, colon).trim();
+    menuBody.appendChild(h);
+
+    text.slice(colon + 1).split(",").forEach(function (item) {
+      const dish = item.trim();
+      if (dish !== "") {
+        const p = document.createElement("p");
+        p.textContent = dish;
+        menuBody.appendChild(p);
+      }
+    });
+  });
+
+  if (count === 0) {
+    const p = document.createElement("p");
+    p.textContent = "The menu will be posted soon.";
+    menuBody.appendChild(p);
+  }
+}
+/* ---------- Agenda (live) ---------- */
+
+let programmeItems = [];
+let programmeUnsub = null;
+
+function minutesOf(t) {
+  const p = String(t || "").split(":");
+  return Number(p[0]) * 60 + Number(p[1] || 0);
+}
+
+function renderProgramme() {
+  programmeNow.innerHTML = "";
+  programmeBody.innerHTML = "";
+
+  if (programmeItems.length === 0) {
+    const p = document.createElement("p");
+    p.textContent = "The agenda will be posted soon.";
+    programmeBody.appendChild(p);
+    return;
+  }
+
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  let currentIndex = -1;
+
+  programmeItems.forEach(function (it, i) {
+    if (minutesOf(it.time) <= nowMin) {
+      currentIndex = i;
+    }
+  });
+
+  if (currentIndex >= 0) {
+    const cur = programmeItems[currentIndex];
+    const p = document.createElement("p");
+    p.style.fontWeight = "bold";
+    p.textContent = "Happening now: " + cur.title + (cur.speaker ? " (" + cur.speaker + ")" : "");
+    programmeNow.appendChild(p);
+  }
+
+  const next = programmeItems[currentIndex + 1];
+  if (next) {
+    const p = document.createElement("p");
+    p.textContent = "Up next at " + next.time + ": " + next.title;
+    programmeNow.appendChild(p);
+  }
+
+  programmeItems.forEach(function (it, i) {
+    const p = document.createElement("p");
+    p.textContent = it.time + " — " + it.title + (it.speaker ? " (" + it.speaker + ")" : "");
+    if (i === currentIndex) {
+      p.style.fontWeight = "bold";
+      p.textContent = "▶ " + p.textContent;
+    }
+    programmeBody.appendChild(p);
+  });
+}
+
+function startProgramme() {
+  if (programmeUnsub) {
+    return;
+  }
+
+  programmeUnsub = eventRef().collection("programme").onSnapshot(function (snapshot) {
+    programmeItems = [];
+    snapshot.forEach(function (doc) {
+      programmeItems.push(doc.data());
+    });
+    programmeItems.sort(function (a, b) {
+      return minutesOf(a.time) - minutesOf(b.time);
+    });
+    renderProgramme();
+  }, function () {
+    programmeBody.textContent = "Could not load the agenda.";
+  });
+
+  setInterval(renderProgramme, 60000);
 }

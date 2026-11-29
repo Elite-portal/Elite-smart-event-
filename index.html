@@ -22,6 +22,7 @@
   <div id="welcomeCard" class="card welcome" style="display:none">
     <p class="kicker" id="wGreeting"></p>
     <h2 id="wName"></h2>
+        <p><span class="pill" id="wCategory"></span></p>
     <div class="divider"></div>
     <h3 id="wEvent"></h3>
     <p id="wLine"></p>
@@ -40,7 +41,15 @@
     <h2>Your Tablemates</h2>
     <div id="tableBody"></div>
   </div>
-
+  <div id="menuCard" class="card" style="display:none">
+    <h2>Menu</h2>
+    <div id="menuBody"></div>
+  </div>
+    <div id="programmeCard" class="card" style="display:none">
+    <h2>Agenda</h2>
+    <div id="programmeNow"></div>
+    <div id="programmeBody"></div>
+    </div>
   <div id="newsCard" class="card" style="display:none">
     <h2>Announcements</h2>
     <div id="newsBody"></div>
@@ -77,18 +86,10 @@
     <div id="helpList"></div>
   </div>
 
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="firebase-config.js?v=3"></script>
-  <script src="nav.js?v=3"></script>
-  <script src="script.js?v=3"></script>
+  <script src="firebase-config.js?v=6"></script>
+  <script src="nav.js?v=6"></script>
+  <script src="script.js?v=6"></script>
 </body>
-    <script>
-    window.onerror = function (msg, src, line) {
-      var d = document.createElement("div");
-      d.style.cssText = "position:fixed;top:0;left:0;right:0;background:#b00020;color:#fff;padding:8px;font-size:12px;z-index:9999;text-align:left";
-      d.textContent = "Error: " + msg + " (" + String(src).split("/").pop() + ", line " + line + ")";
-      document.body.appendChild(d);
-    };
-  </scrip>
 </html>
