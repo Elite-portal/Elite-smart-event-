@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ELITE - Smart Event Management</title>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display&family=Great+Vibes&family=Dancing+Script&family=Montserrat&family=Lora&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <h1>ELITE</h1>
@@ -79,8 +79,16 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js"></script>
-  <script src="nav.js"></script>
-  <script src="script.js"></script>
+    <script src="firebase-config.js?v=3"></script>
+  <script src="nav.js?v=3"></script>
+  <script src="script.js?v=3"></script>
 </body>
+    <script>
+    window.onerror = function (msg, src, line) {
+      var d = document.createElement("div");
+      d.style.cssText = "position:fixed;top:0;left:0;right:0;background:#b00020;color:#fff;padding:8px;font-size:12px;z-index:9999;text-align:left";
+      d.textContent = "Error: " + msg + " (" + String(src).split("/").pop() + ", line " + line + ")";
+      document.body.appendChild(d);
+    };
+  </scrip>
 </html>
