@@ -85,6 +85,7 @@
   });
 
   const card = document.getElementById("pg_addBtn").closest(".card");
+    document.getElementById("eventArea").prepend(card);
   if (typeof adminTabs !== "undefined" && typeof adminNav !== "undefined" && adminNav.add) {
     adminTabs.programme = [card];
     adminNav.add({ id: "programme", label: "Agenda" });

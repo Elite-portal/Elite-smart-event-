@@ -32,6 +32,16 @@
       <p class="seatbig" id="wSeat"></p>
       <p id="wNote"></p>
     </div>
+        <div id="thankActions" style="display:none">
+              <div id="rsvpBox" style="display:none">
+      <p>Will you be attending?</p>
+      <button id="rsvpYes">Yes, I'll be there</button>
+      <button id="rsvpNo" style="margin-top:10px">Sorry, I can't make it</button>
+      <p id="rsvpMsg"></p>
+              </div>
+      <button id="thankPhotosBtn">See and save the photos</button>
+      <button id="thankFeedbackBtn" style="margin-top:10px">Share your feedback</button>
+        </div>
     <button id="arriveBtn" style="display:none">Confirm My Arrival</button>
     <p id="arriveResult"></p>
     <button id="notYouBtn" class="linkbtn">Not you? Search again</button>
@@ -49,6 +59,21 @@
     <h2>Agenda</h2>
     <div id="programmeNow"></div>
     <div id="programmeBody"></div>
+    </div>
+    <div id="feedbackCard" class="card" style="display:none">
+    <h2>Your Feedback</h2>
+    <p>Tell us how we did. It only takes a minute.</p>
+    <p>Overall experience</p>
+    <select id="fb_overall"></select>
+    <p>Food and drinks</p>
+    <select id="fb_food"></select>
+    <p>Programme</p>
+    <select id="fb_programme"></select>
+    <p>Venue</p>
+    <select id="fb_venue"></select>
+    <textarea id="fb_comment" rows="3" maxlength="500" placeholder="Any comments or suggestions?"></textarea>
+    <button id="fb_btn">Send Feedback</button>
+    <p id="fb_msg"></p>
     </div>
   <div id="newsCard" class="card" style="display:none">
     <h2>Announcements</h2>

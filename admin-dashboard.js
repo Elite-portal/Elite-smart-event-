@@ -165,6 +165,7 @@
   }
 
   const card = summary.closest(".card");
+    document.getElementById("eventArea").prepend(card);
   const canAdd = typeof adminTabs !== "undefined" && typeof adminNav !== "undefined" && adminNav.add;
   if (canAdd) {
     adminTabs.dashboard = [card];

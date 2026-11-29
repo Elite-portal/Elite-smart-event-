@@ -24,6 +24,7 @@ const tableCard = document.getElementById("tableCard");
 const tableBody = document.getElementById("tableBody");
 const newsCard = document.getElementById("newsCard");
 const newsBody = document.getElementById("newsBody");
+const feedbackCard = document.getElementById("feedbackCard");
 const programmeCard = document.getElementById("programmeCard");
 const programmeNow = document.getElementById("programmeNow");
 const programmeBody = document.getElementById("programmeBody");
@@ -42,6 +43,7 @@ const helpList = document.getElementById("helpList");
 const sections = {
   seat: [welcomeCard, tableCard],
   news: [newsCard],
+    feedback: [feedbackCard],
     programme: [programmeCard],
     menu: [menuCard],
   event: [eventCard],
@@ -135,6 +137,9 @@ async function loadDesign() {
     root.setProperty("--accent", t.accent);
     root.setProperty("--button-text", contrastColor(t.accent));
   }
+    if (t.heading) {
+    root.setProperty("--heading", t.heading);
+  }
   if (t.text) {
     root.setProperty("--text", t.text);
   }
@@ -194,6 +199,8 @@ async function showWelcome(g) {
   document.getElementById("wNote").textContent = e.welcomeNote || "Your seat is ready. We look forward to seeing you.";
 
   showArrival(g);
+    applyThankYou(g, e);
+    showRsvp(g, e);
 }
 
 arriveBtn.addEventListener("click", async function () {
@@ -586,6 +593,7 @@ function showTab(name) {
 const guestNav = createNav([
   { id: "seat", label: "Seat" },
   { id: "news", label: "News" },
+    { id: "feedback", label: "Rate us" },
     { id: "programme", label: "Agenda" },
     { id: "menu", label: "Menu" },
   { id: "event", label: "Event" },
@@ -952,3 +960,143 @@ function startProgramme() {
 
   setInterval(renderProgramme, 60000);
 }
+/* ---------- Feedback ---------- */
+
+["fb_overall", "fb_food", "fb_programme", "fb_venue"].forEach(function (id) {
+  const sel = document.getElementById(id);
+  [["5", "5 - Excellent"], ["4", "4 - Very good"], ["3", "3 - Good"], ["2", "2 - Fair"], ["1", "1 - Poor"]].forEach(function (o) {
+    const opt = document.createElement("option");
+    opt.value = o[0];
+    opt.textContent = o[1];
+    sel.appendChild(opt);
+  });
+});
+
+document.getElementById("fb_btn").addEventListener("click", async function () {
+  const msg = document.getElementById("fb_msg");
+  const btn = document.getElementById("fb_btn");
+
+  if (!currentGuest) {
+    return;
+  }
+
+  btn.disabled = true;
+  msg.textContent = "Sending...";
+
+  try {
+    await eventRef().collection("feedback").doc(currentPhone).set({
+      name: String(currentGuest.name).slice(0, 60),
+      category: String(currentGuest.category || "General").slice(0, 40),
+      overall: Number(document.getElementById("fb_overall").value),
+      food: Number(document.getElementById("fb_food").value),
+      programme: Number(document.getElementById("fb_programme").value),
+      venue: Number(document.getElementById("fb_venue").value),
+      comment: document.getElementById("fb_comment").value.trim().slice(0, 500),
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    document.getElementById("fb_comment").value = "";
+    msg.textContent = "Thank you for your feedback!";
+  } catch (error) {
+    msg.textContent = "We could not send your feedback. You may have already sent it. Thank you!";
+  }
+
+  btn.disabled = false;
+});
+/* ---------- Thank-you mode ---------- */
+
+function startConfetti() {
+  const symbols = ["🎉", "🎊", "✨", "💛", "🥂"];
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement("span");
+    s.className = "confetti";
+    s.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    s.style.left = Math.random() * 100 + "vw";
+    s.style.animationDuration = (3 + Math.random() * 3) + "s";
+    s.style.animationDelay = (Math.random() * 2) + "s";
+    document.body.appendChild(s);
+    setTimeout(function () {
+      s.remove();
+    }, 9000);
+  }
+}
+
+function applyThankYou(g, e) {
+  const box = document.querySelector("#welcomeCard .seatbox");
+  const actions = document.getElementById("thankActions");
+
+  if (e.ended !== "yes") {
+    box.style.display = "block";
+    actions.style.display = "none";
+    return;
+  }
+
+  const firstRaw = String(g.name).trim().split(/\s+/)[0];
+  const first = firstRaw.charAt(0).toUpperCase() + firstRaw.slice(1);
+
+  document.getElementById("wGreeting").textContent = "Thank you";
+  document.getElementById("wName").textContent = "Thank you, " + first + "! 🎉";
+  document.getElementById("wLine").textContent = e.thankYouMessage || "Thank you for celebrating with us! Your presence made the day unforgettable.";
+
+  box.style.display = "none";
+  actions.style.display = "block";
+  arriveBtn.style.display = "none";
+  arriveResult.textContent = "";
+  startConfetti();
+}
+
+document.getElementById("thankPhotosBtn").addEventListener("click", function () {
+  guestNav.select("photos");
+});
+
+document.getElementById("thankFeedbackBtn").addEventListener("click", function () {
+  guestNav.select("feedback");
+});
+/* ---------- RSVP ---------- */
+
+function showRsvp(g, e) {
+  const box = document.getElementById("rsvpBox");
+  const note = document.getElementById("rsvpMsg");
+
+  if (e.ended === "yes" || g.arrived) {
+    box.style.display = "none";
+    return;
+  }
+
+  box.style.display = "block";
+
+  if (g.rsvp === "yes") {
+    note.textContent = "You are confirmed. We look forward to seeing you!";
+  } else if (g.rsvp === "no") {
+    note.textContent = "Thank you for letting us know. You will be missed.";
+  } else {
+    note.textContent = "";
+  }
+}
+
+async function sendRsvp(answer) {
+  const note = document.getElementById("rsvpMsg");
+
+  if (!currentGuest) {
+    return;
+  }
+
+  note.textContent = "Saving...";
+
+  try {
+    await eventRef().collection("guests").doc(currentPhone).update({ rsvp: answer });
+    currentGuest.rsvp = answer;
+    note.textContent = answer === "yes"
+      ? "Thank you! You are confirmed. We look forward to seeing you!"
+      : "Thank you for letting us know. You will be missed.";
+  } catch (error) {
+    note.textContent = "Could not save your answer. Please try again.";
+  }
+}
+
+document.getElementById("rsvpYes").addEventListener("click", function () {
+  sendRsvp("yes");
+});
+
+document.getElementById("rsvpNo").addEventListener("click", function () {
+  sendRsvp("no");
+});

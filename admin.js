@@ -728,13 +728,14 @@ const defaultTheme = {
   bg: "#171717",
   card: "#222222",
   accent: "#d6ad68",
-  text: "#d6ad68",
+    text: "#f1e9da",
+  heading: "#d6ad68",
   font: "Georgia, serif",
   size: 16,
   overlay: 70
 };
 
-const themeInputs = ["th_bg", "th_card", "th_accent", "th_text", "th_font", "th_size", "th_overlay"];
+const themeInputs = ["th_bg", "th_card", "th_accent", "th_text", "th_heading", "th_font", "th_size", "th_overlay"];
 const themeResult = document.getElementById("themeResult");
 
 function readThemeForm() {
@@ -743,6 +744,7 @@ function readThemeForm() {
     card: document.getElementById("th_card").value,
     accent: document.getElementById("th_accent").value,
     text: document.getElementById("th_text").value,
+        heading: document.getElementById("th_heading").value,
     font: document.getElementById("th_font").value,
     size: Number(document.getElementById("th_size").value),
     overlay: Number(document.getElementById("th_overlay").value)
@@ -759,6 +761,7 @@ function updatePreview() {
   el.style.setProperty("--card", t.card);
   el.style.setProperty("--accent", t.accent);
   el.style.setProperty("--text", t.text);
+    el.style.setProperty("--heading", t.heading);
   el.style.setProperty("--input-text", contrastColor(t.bg));
   el.style.setProperty("--button-text", contrastColor(t.accent));
   el.style.setProperty("--font", t.font);
@@ -770,6 +773,7 @@ function fillThemeForm(t) {
   document.getElementById("th_card").value = t.card;
   document.getElementById("th_accent").value = t.accent;
   document.getElementById("th_text").value = t.text;
+    document.getElementById("th_heading").value = t.heading;
   document.getElementById("th_font").value = t.font;
   document.getElementById("th_size").value = t.size;
   document.getElementById("th_overlay").value = t.overlay;

@@ -2,7 +2,8 @@
   --bg: #171717;
   --card: #222222;
   --accent: #D6AD68;
-  --text: #D6AD68;
+    --text: #F1E9DA;
+  --heading: #D6AD68;
   --input-text: #ffffff;
   --button-text: #171717;
   --font: Georgia, serif;
@@ -88,7 +89,8 @@ a {
   width: 64px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+    justify-content: flex-start;
+  overflow-y: auto;
   background-color: var(--bg);
   border-right: 1px solid var(--accent);
   z-index: 10;
@@ -192,4 +194,34 @@ body.has-nav {
   text-decoration: underline;
   font-weight: normal;
   margin-top: 14px;
+}
+h1, h2, h3 {
+  color: var(--heading);
+}
+
+.seatbig {
+  color: var(--heading);
+}
+.navbar button:first-child {
+  margin-top: auto;
+}
+
+.navbar button:last-child {
+  margin-bottom: auto;
+}
+.confetti {
+  position: fixed;
+  top: -40px;
+  font-size: 24px;
+  pointer-events: none;
+  z-index: 20;
+  animation-name: fall;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(115vh) rotate(360deg);
+  }
 }
