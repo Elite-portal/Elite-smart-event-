@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>You are invited</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display&family=Great+Vibes&family=Dancing+Script&family=Montserrat&family=Lora&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=10">
+</head>
+<body>
+  <h1>ELITE</h1>
+
+  <div class="card welcome">
+    <p class="kicker" id="iv_hello"></p>
+    <h2 id="iv_event"></h2>
+    <div class="divider"></div>
+    <p id="iv_line"></p>
+    <p><span class="pill" id="iv_date"></span></p>
+    <p id="iv_venue"></p>
+    <img id="iv_photo" style="width:100%; border-radius:12px; margin:14px 0; display:none">
+    <p id="iv_videoWrap" style="display:none"><a id="iv_videoLink" href="#" target="_blank">Watch the invitation video</a></p>
+
+    <div id="iv_rsvp" style="display:none">
+      <p>Will you be joining us?</p>
+      <button id="iv_yes">Yes, I'll be there</button>
+      <button id="iv_no" style="margin-top:10px">Sorry, I can't make it</button>
+      <p id="iv_rsvpMsg"></p>
+    </div>
+
+    <p><a id="iv_directions" href="#" target="_blank" style="display:none">Get directions</a></p>
+    <p><a id="iv_seatLink" href="#">On the day: find your seat</a></p>
+    <p id="iv_error"></p>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js?v=10"></script>
+  <script src="invite.js?v=10"></script>
+</body>
+</html>

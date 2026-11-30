@@ -86,7 +86,7 @@ a {
   top: 0;
   bottom: 0;
   left: 0;
-  width: 64px;
+    width: 72px;
   display: flex;
   flex-direction: column;
     justify-content: flex-start;
@@ -113,7 +113,7 @@ a {
 }
 
 body.has-nav {
-  padding-left: 76px;
+    padding-left: 84px;
   padding-right: 12px;
 }
 
@@ -224,4 +224,86 @@ h1, h2, h3 {
   to {
     transform: translateY(115vh) rotate(360deg);
   }
+}
+/* ---------- Professional polish ---------- */
+
+.card {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  border-radius: 16px;
+}
+
+.card > h2::after {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 2px;
+  background-color: var(--accent);
+  margin: 10px auto 0;
+}
+
+.welcome > h2::after {
+  display: none;
+}
+
+.navbar button {
+  white-space: normal;
+  line-height: 1.2;
+  padding: 10px 2px;
+}
+
+.navbar .ico {
+  display: block;
+  font-size: 18px;
+  margin-bottom: 3px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tiles button {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  padding: 14px 6px;
+  font-size: 0.9em;
+}
+
+.tiles .ico {
+  display: block;
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+
+.nowbox {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.nowbox p {
+  margin: 4px 0;
+}
+
+.footer {
+  font-size: 0.7em;
+  opacity: 0.6;
+  letter-spacing: 2px;
+  margin-top: 40px;
+}
+.navbar button {
+  position: relative;
+}
+
+.dot {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #e53935;
 }

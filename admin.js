@@ -67,7 +67,7 @@ function contrastColor(hex) {
   return lum > 0.6 ? "#171717" : "#ffffff";
 }
 
-const eventFields = ["eventName", "date", "venue", "venueAddress", "mapLink", "parking", "dressCode", "dressDetails", "wifi", "announcement", "timetable", "menu", "welcomeLine", "welcomeNote", "showTablemates"];
+const eventFields = ["eventName", "date", "venue", "venueAddress", "mapLink", "parking", "dressCode", "dressDetails", "wifi", "announcement", "timetable", "menu", "welcomeLine", "welcomeNote", "showTablemates", "languageMode", "defaultLang"];
 
 /* ---------- Events list ---------- */
 
@@ -296,7 +296,7 @@ function renderGuests() {
 
     const text = document.createElement("p");
     const status = g.arrived ? "Arrived" : "Not yet";
-    text.textContent = g.name + " [" + (g.category || "General") + "] | " + g.phone + " | Seat " + g.seat + " | " + g.table + " | " + status;
+        text.textContent = g.name + " [" + (g.category || "General") + "] | " + g.phone + " | Seat " + g.seat + " | " + g.table + " | " + status + " | RSVP: " + (g.rsvp === "yes" ? "Yes" : g.rsvp === "no" ? "No" : "-");
     row.appendChild(text);
 
     const editBtn = document.createElement("button");

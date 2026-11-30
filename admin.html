@@ -31,6 +31,25 @@
 
     <div id="eventsArea" style="display:none">
             <div class="card">
+        <h2>Speakers</h2>
+        <input type="text" id="sp_name" placeholder="Speaker name">
+        <input type="text" id="sp_role" placeholder="Role (e.g. Master of Ceremonies)">
+        <textarea id="sp_bio" rows="3" maxlength="300" placeholder="Short introduction (optional)"></textarea>
+        <p>Photo (optional):</p>
+        <input type="file" id="sp_photo" accept="image/*">
+        <button id="sp_addBtn">Add Speaker</button>
+        <p id="sp_msg"></p>
+        <div id="sp_list"></div>
+            </div>
+            <div class="card">
+        <h2>Post Announcement</h2>
+        <p id="an_current"></p>
+        <textarea id="an_text" rows="3" maxlength="300" placeholder="Write an announcement for all guests..."></textarea>
+        <button id="an_postBtn">Post to Guests</button>
+        <button id="an_clearBtn" style="margin-top:10px">Clear Announcement</button>
+        <p id="an_msg"></p>
+            </div>
+            <div class="card">
         <h2>Performance Report</h2>
         <p>Generate the report after the event and give it to your client.</p>
         <button id="rp_buildBtn">Generate Report</button>
@@ -193,6 +212,15 @@
                 <textarea id="ev_menu" rows="6" placeholder="Menu, one course per line:&#10;Starters: Samosas, Spring rolls&#10;Main course: Grilled chicken, Pilau rice&#10;Dessert: Wedding cake&#10;Drinks: Water, Juice"></textarea>
         <input type="text" id="ev_welcomeLine" placeholder="Welcome line (e.g. You're warmly invited to celebrate our special day)">
         <input type="text" id="ev_welcomeNote" placeholder="Seat message (e.g. Your seat is ready. We look forward to seeing you.)">
+                <select id="ev_languageMode">
+          <option value="">Languages: English and Kiswahili (guests can switch)</option>
+          <option value="en">Languages: English only</option>
+          <option value="sw">Languages: Kiswahili only</option>
+        </select>
+        <select id="ev_defaultLang">
+          <option value="">Default language: English</option>
+          <option value="sw">Default language: Kiswahili</option>
+        </select>
                 <select id="ev_showTablemates">
           <option value="">Show "Your Tablemates" to guests</option>
           <option value="no">Hide tablemates from guests</option>
@@ -272,10 +300,13 @@
   <script src="nav.js?v=4"></script>
     <script src="admin.js?v=4"></script>
   <script src="admin-dress.js?v=5"></script>
+    <script src="admin-speakers.js?v=14"></script>
     <script src="admin-programme.js?v=6"></script>
+    <script src="admin-announce.js?v=13"></script>
     <script src="admin-dashboard.js?v=7"></script>
     <script src="admin-feedback.js?v=8"></script>
     <script src="admin-thanks.js?v=9"></script>
     <script src="admin-report.js?v=10"></script>
+    <script src="admin-tabs.js?v=12"></script>
 </body>
 </html>

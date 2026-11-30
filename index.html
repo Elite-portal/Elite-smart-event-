@@ -9,7 +9,7 @@
 </head>
 <body>
   <h1>ELITE</h1>
-  <p>Smart Event Management</p>
+    <p id="topSub">Smart Event Management</p>
 
   <div id="findCard" class="card">
     <h2>Find My Seat</h2>
@@ -47,6 +47,11 @@
     <button id="notYouBtn" class="linkbtn">Not you? Search again</button>
   </div>
 
+    <div id="homeCard" class="card" style="display:none">
+    <h2>Quick Access</h2>
+    <div id="homeNow" class="nowbox"></div>
+    <div id="homeTiles" class="tiles"></div>
+    </div>
   <div id="tableCard" class="card" style="display:none">
     <h2>Your Tablemates</h2>
     <div id="tableBody"></div>
@@ -59,6 +64,10 @@
     <h2>Agenda</h2>
     <div id="programmeNow"></div>
     <div id="programmeBody"></div>
+    </div>
+    <div id="speakersCard" class="card" style="display:none">
+    <h2>Speakers</h2>
+    <div id="speakersBody"></div>
     </div>
     <div id="feedbackCard" class="card" style="display:none">
     <h2>Your Feedback</h2>
@@ -111,10 +120,13 @@
     <div id="helpList"></div>
   </div>
 
+    <p class="footer">POWERED BY ELITE SMART EVENT MANAGEMENT</p>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js?v=6"></script>
-  <script src="nav.js?v=6"></script>
-  <script src="script.js?v=6"></script>
+  <script src="nav.js?v=15"></script>
+    <script src="i18n.js?v=15"></script>
+  <script src="i18n-sw.js?v=15"></script>
+  <script src="script.js?v=15"></script>
 </body>
 </html>

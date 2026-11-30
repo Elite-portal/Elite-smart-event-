@@ -55,6 +55,13 @@
     const open = requests.filter(function (r) {
       return r.status !== "resolved";
     }).length;
+        const rsvpYes = guests.filter(function (g) {
+      return g.rsvp === "yes";
+    }).length;
+    const rsvpNo = guests.filter(function (g) {
+      return g.rsvp === "no";
+    }).length;
+    addLine(stats, "RSVP: " + rsvpYes + " yes, " + rsvpNo + " no, " + (total - rsvpYes - rsvpNo) + " no reply");
     addLine(stats, "Open guest requests: " + open);
 
     const now = new Date();

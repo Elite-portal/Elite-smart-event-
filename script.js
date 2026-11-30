@@ -24,6 +24,8 @@ const tableCard = document.getElementById("tableCard");
 const tableBody = document.getElementById("tableBody");
 const newsCard = document.getElementById("newsCard");
 const newsBody = document.getElementById("newsBody");
+const speakersCard = document.getElementById("speakersCard");
+const homeCard = document.getElementById("homeCard");
 const feedbackCard = document.getElementById("feedbackCard");
 const programmeCard = document.getElementById("programmeCard");
 const programmeNow = document.getElementById("programmeNow");
@@ -41,10 +43,10 @@ const helpCard = document.getElementById("helpCard");
 const helpList = document.getElementById("helpList");
 
 const sections = {
-  seat: [welcomeCard, tableCard],
+    seat: [welcomeCard, homeCard, tableCard],
   news: [newsCard],
     feedback: [feedbackCard],
-    programme: [programmeCard],
+      programme: [programmeCard, speakersCard],
     menu: [menuCard],
   event: [eventCard],
   photos: [galleryCard],
@@ -124,6 +126,9 @@ function addLine(parent, label, text) {
 async function loadDesign() {
   const e = await getEventData();
   const t = e.theme || {};
+    if (typeof applyLanguageSettings === "function") {
+    applyLanguageSettings(e);
+    }
   const root = document.documentElement.style;
 
   if (t.bg) {
@@ -183,6 +188,7 @@ async function showWelcome(g) {
   const first = firstRaw.charAt(0).toUpperCase() + firstRaw.slice(1);
 
   document.getElementById("wGreeting").textContent = greetingForNow();
+    document.getElementById("topSub").textContent = e.eventName || "Smart Event Management";
   document.getElementById("wName").textContent = "Welcome, " + first + "!";
     const catPill = document.getElementById("wCategory");
   const cat = g.category && g.category !== "General" ? g.category : "";
@@ -195,7 +201,9 @@ async function showWelcome(g) {
   pill.textContent = e.date || "";
   pill.style.display = e.date ? "inline-block" : "none";
 
-  document.getElementById("wSeat").textContent = tableLabel(g.table) + " • Seat " + g.seat;
+    document.getElementById("wSeat").textContent = Number(g.seat) > 0
+    ? tableLabel(g.table) + " • Seat " + g.seat
+    : "Seat to be announced";
   document.getElementById("wNote").textContent = e.welcomeNote || "Your seat is ready. We look forward to seeing you.";
 
   showArrival(g);
@@ -577,6 +585,9 @@ function showTab(name) {
     renderMenu();
     }
     if (name === "programme") {
+    startSpeakers();
+    }
+    if (name === "programme") {
     startProgramme();
     }
   if (name === "event") {
@@ -592,14 +603,14 @@ function showTab(name) {
 
 const guestNav = createNav([
   { id: "seat", label: "Seat" },
-  { id: "news", label: "News" },
-    { id: "feedback", label: "Rate us" },
-    { id: "programme", label: "Agenda" },
-    { id: "menu", label: "Menu" },
   { id: "event", label: "Event" },
+  { id: "programme", label: "Agenda" },
+  { id: "menu", label: "Menu" },
+  { id: "news", label: "News" },
   { id: "photos", label: "Photos" },
   { id: "wishes", label: "Wishes" },
-  { id: "help", label: "Help" }
+  { id: "help", label: "Help" },
+  { id: "feedback", label: "Rate us" }
 ], showTab);
 
 function hideAllSections() {
@@ -646,6 +657,12 @@ findBtn.addEventListener("click", async function () {
 
     await showWelcome(found);
     startHelp();
+        if (typeof startAnnouncements === "function") {
+      startAnnouncements();
+        }
+        if (typeof startProgramme === "function") {
+      startProgramme();
+    }
     findCard.style.display = "none";
     guestNav.show();
     guestNav.select("seat");
@@ -661,6 +678,7 @@ document.getElementById("notYouBtn").addEventListener("click", function () {
   currentGuest = null;
   currentPhone = "";
   findCard.style.display = "block";
+    document.getElementById("topSub").textContent = "Smart Event Management";
   result.textContent = "";
   guestName.value = "";
   guestPhone.value = "";
@@ -954,6 +972,7 @@ function startProgramme() {
       return minutesOf(a.time) - minutesOf(b.time);
     });
     renderProgramme();
+        updateHomeNow();
   }, function () {
     programmeBody.textContent = "Could not load the agenda.";
   });
@@ -1100,3 +1119,402 @@ document.getElementById("rsvpYes").addEventListener("click", function () {
 document.getElementById("rsvpNo").addEventListener("click", function () {
   sendRsvp("no");
 });
+/* ---------- Quick Access home ---------- */
+
+const homeTileList = [
+  ["event", "📍", "Event"],
+  ["programme", "🗓️", "Agenda"],
+  ["menu", "🍽️", "Menu"],
+  ["news", "📢", "News"],
+  ["photos", "📷", "Photos"],
+  ["wishes", "💌", "Wishes"],
+  ["help", "🛎️", "Help"],
+  ["feedback", "⭐", "Rate us"]
+];
+
+homeTileList.forEach(function (t) {
+  const b = document.createElement("button");
+
+  const icon = document.createElement("span");
+  icon.className = "ico";
+  icon.textContent = t[1];
+  b.appendChild(icon);
+
+  const label = document.createElement("span");
+  label.textContent = t[2];
+  b.appendChild(label);
+
+  b.addEventListener("click", function () {
+    guestNav.select(t[0]);
+  });
+
+  document.getElementById("homeTiles").appendChild(b);
+});
+
+function updateHomeNow() {
+  const box = document.getElementById("homeNow");
+  box.innerHTML = "";
+
+  if (typeof programmeItems === "undefined" || programmeItems.length === 0) {
+    const p = document.createElement("p");
+    p.textContent = "Today's agenda will appear here.";
+    box.appendChild(p);
+    return;
+  }
+
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  let current = -1;
+
+  programmeItems.forEach(function (it, i) {
+    if (minutesOf(it.time) <= nowMin) {
+      current = i;
+    }
+  });
+
+  if (current >= 0) {
+    const c = programmeItems[current];
+    const p = document.createElement("p");
+    p.style.fontWeight = "bold";
+    p.textContent = "Happening now: " + c.title + (c.speaker ? " (" + c.speaker + ")" : "");
+    box.appendChild(p);
+  }
+
+  const next = programmeItems[current + 1];
+  if (next) {
+    const p = document.createElement("p");
+    p.textContent = "Up next at " + next.time + ": " + next.title;
+    box.appendChild(p);
+  }
+
+  if (current < 0 && !next) {
+    const p = document.createElement("p");
+    p.textContent = "Today's agenda will appear here.";
+    box.appendChild(p);
+  }
+}
+
+setInterval(updateHomeNow, 60000);
+/* ---------- Announcements (live) ---------- */
+
+let announceUnsub = null;
+let announceReady = false;
+let announcement = { text: "", ms: 0 };
+
+function seenKey() {
+  return "seen-announce-" + eventId;
+}
+
+function lastSeen() {
+  try {
+    return Number(localStorage.getItem(seenKey()) || "0");
+  } catch (e) {
+    return 0;
+  }
+}
+
+function newsButton() {
+  return Array.from(document.querySelectorAll(".navbar button")).find(function (b) {
+        return b.textContent.indexOf("News") !== -1 || b.textContent.indexOf("Habari") !== -1;
+  });
+}
+
+function setDot(on) {
+  const b = newsButton();
+  if (!b) {
+    return;
+  }
+  let dot = b.querySelector(".dot");
+  if (on && !dot) {
+    dot = document.createElement("span");
+    dot.className = "dot";
+    b.appendChild(dot);
+  }
+  if (!on && dot) {
+    dot.remove();
+  }
+}
+
+function markSeen() {
+  try {
+    localStorage.setItem(seenKey(), String(announcement.ms));
+  } catch (e) {
+    // storage not available
+  }
+  setDot(false);
+}
+
+function showBanner(text) {
+  const old = document.getElementById("announceBanner");
+  if (old) {
+    old.remove();
+  }
+
+  const d = document.createElement("div");
+  d.id = "announceBanner";
+  d.textContent = "📢 " + text;
+  d.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:30;padding:14px 16px;background:var(--accent);color:var(--button-text);font-weight:bold;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,0.4);cursor:pointer";
+  d.addEventListener("click", function () {
+    d.remove();
+    guestNav.select("news");
+  });
+  document.body.appendChild(d);
+
+  setTimeout(function () {
+    d.remove();
+  }, 12000);
+
+  if (navigator.vibrate) {
+    navigator.vibrate([200, 100, 200]);
+  }
+}
+
+async function systemNotify(text) {
+  try {
+    if (!("serviceWorker" in navigator) || !("Notification" in window) || Notification.permission !== "granted") {
+      return;
+    }
+    const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register("sw.js"));
+    await reg.showNotification("New announcement", { body: text, vibrate: [200, 100, 200] });
+  } catch (e) {
+    // notifications not available
+  }
+}
+
+function addAlertButton() {
+  if (!("Notification" in window) || Notification.permission === "granted") {
+    return;
+  }
+
+  const b = document.createElement("button");
+  b.style.marginTop = "14px";
+  b.textContent = "Turn on alert notifications";
+  b.addEventListener("click", async function () {
+    const result = await Notification.requestPermission();
+    b.textContent = result === "granted" ? "Alerts are on ✓" : "Alerts were not allowed";
+    b.disabled = true;
+    if (result === "granted" && "serviceWorker" in navigator) {
+      try {
+        await navigator.serviceWorker.register("sw.js");
+      } catch (e) {
+        // ignore
+      }
+    }
+  });
+  newsBody.appendChild(b);
+}
+
+async function renderNews() {
+  newsBody.innerHTML = "";
+
+  let text = announcement.text;
+  if (!text) {
+    const e = await getEventData(true);
+    text = e.announcement || "";
+  }
+
+  const p = document.createElement("p");
+  p.style.fontSize = "1.2em";
+  p.textContent = text || "No announcements yet. Please check back soon.";
+  newsBody.appendChild(p);
+
+  if (announcement.ms) {
+    const t = document.createElement("p");
+    t.style.opacity = "0.7";
+    t.style.fontSize = "0.8em";
+    t.textContent = "Posted " + new Date(announcement.ms).toLocaleString();
+    newsBody.appendChild(t);
+  }
+
+  addAlertButton();
+  markSeen();
+}
+
+function startAnnouncements() {
+  if (announceUnsub) {
+    return;
+  }
+
+  try {
+    if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  } catch (e) {
+    // ignore
+  }
+
+  announceUnsub = eventRef().collection("assets").doc("announcement").onSnapshot(function (doc) {
+    const d = doc.exists ? doc.data() : {};
+    const ms = d.at && d.at.toMillis ? d.at.toMillis() : 0;
+    const text = d.text || "";
+    const firstLoad = !announceReady;
+
+    announceReady = true;
+    announcement = { text: text, ms: ms };
+
+    if (newsCard.style.display === "block") {
+      renderNews();
+      return;
+    }
+
+    if (text && ms > lastSeen()) {
+      setDot(true);
+      showBanner(text);
+      if (!firstLoad) {
+        systemNotify(text);
+      }
+    }
+  });
+}
+/* ---------- Speakers (live) ---------- */
+
+let speakersUnsub = null;
+
+function startSpeakers() {
+  if (speakersUnsub) {
+    return;
+  }
+
+  const body = document.getElementById("speakersBody");
+
+  speakersUnsub = eventRef().collection("speakers").onSnapshot(function (snap) {
+    const list = [];
+    snap.forEach(function (doc) {
+      list.push(doc.data());
+    });
+    list.sort(function (a, b) {
+      return (a.order || 0) - (b.order || 0);
+    });
+
+    body.innerHTML = "";
+
+    if (list.length === 0) {
+      const p = document.createElement("p");
+      p.textContent = "Speakers will be announced soon.";
+      body.appendChild(p);
+      return;
+    }
+
+    list.forEach(function (s) {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;align-items:center;gap:12px;text-align:left;margin:14px 0";
+
+      if (s.photo) {
+        const img = document.createElement("img");
+        img.src = s.photo;
+        img.style.cssText = "width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none";
+        row.appendChild(img);
+      }
+
+      const info = document.createElement("div");
+
+      const name = document.createElement("p");
+      name.style.cssText = "margin:0;font-weight:bold";
+      name.textContent = s.name;
+      info.appendChild(name);
+
+      if (s.role) {
+        const role = document.createElement("p");
+        role.style.cssText = "margin:2px 0";
+        role.textContent = s.role;
+        info.appendChild(role);
+      }
+
+      if (s.bio) {
+        const bio = document.createElement("p");
+        bio.style.cssText = "margin:2px 0;opacity:0.8;font-size:0.9em";
+        bio.textContent = s.bio;
+        info.appendChild(bio);
+      }
+
+      row.appendChild(info);
+      body.appendChild(row);
+    });
+  }, function () {
+    body.textContent = "Could not load the speakers.";
+  });
+}
+/* ---------- Gallery with save buttons ---------- */
+
+function photoTime(d) {
+  return d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : 0;
+}
+
+async function savePhoto(dataUrl, fileName) {
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
+    const file = new File([blob], fileName, { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: fileName });
+      return;
+    }
+  } catch (error) {
+    if (error && error.name === "AbortError") {
+      return;
+    }
+  }
+
+  const a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function loadGallery() {
+  if (galleryLoaded) {
+    return;
+  }
+
+  galleryResult.textContent = "Loading photos...";
+  galleryBody.innerHTML = "";
+
+  try {
+    const organiser = await eventRef().collection("gallery").orderBy("createdAt", "desc").limit(20).get();
+    const guests = await eventRef().collection("guestPhotos").where("status", "==", "approved").limit(60).get();
+
+    const photos = [];
+    organiser.forEach(function (doc) {
+      photos.push(doc.data());
+    });
+    guests.forEach(function (doc) {
+      photos.push(doc.data());
+    });
+
+    if (photos.length === 0) {
+      galleryResult.textContent = "No photos have been added yet.";
+      return;
+    }
+
+    photos.sort(function (a, b) {
+      return photoTime(b) - photoTime(a);
+    });
+
+    photos.forEach(function (d, i) {
+      const wrap = document.createElement("div");
+      wrap.style.marginTop = "14px";
+
+      const img = document.createElement("img");
+      img.src = d.image;
+      img.style.width = "100%";
+      img.style.borderRadius = "8px";
+      wrap.appendChild(img);
+
+      const dl = document.createElement("button");
+      dl.textContent = "Save to my phone";
+      dl.style.marginTop = "8px";
+      dl.addEventListener("click", function () {
+        savePhoto(d.image, "photo-" + (i + 1) + ".jpg");
+      });
+      wrap.appendChild(dl);
+
+      galleryBody.appendChild(wrap);
+    });
+
+    galleryResult.textContent = "";
+    galleryLoaded = true;
+  } catch (error) {
+    galleryResult.textContent = "Could not load photos.";
+  }
+}
