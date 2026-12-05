@@ -67,7 +67,7 @@ function contrastColor(hex) {
   return lum > 0.6 ? "#171717" : "#ffffff";
 }
 
-const eventFields = ["eventName", "date", "venue", "venueAddress", "mapLink", "parking", "dressCode", "dressDetails", "wifi", "announcement", "timetable", "menu", "welcomeLine", "welcomeNote", "showTablemates", "languageMode", "defaultLang"];
+const eventFields = ["eventName", "date", "venue", "venueAddress", "mapLink", "parking", "dressCode", "dressDetails", "wifi", "announcement", "timetable", "menu", "welcomeLine", "welcomeNote", "showTablemates", "languageMode", "defaultLang", "welcomeLine_sw", "welcomeNote_sw", "parking_sw", "dressCode_sw", "dressDetails_sw", "menu_sw", "selfCheckIn", "qrRecovery"];
 
 /* ---------- Events list ---------- */
 

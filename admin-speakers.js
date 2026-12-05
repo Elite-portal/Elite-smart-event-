@@ -32,6 +32,8 @@
         name: name,
         role: role,
         bio: bio,
+                role_sw: document.getElementById("sp_role_sw").value.trim(),
+        bio_sw: document.getElementById("sp_bio_sw").value.trim(),
         photo: photo,
         order: Date.now()
       });
@@ -39,6 +41,8 @@
       document.getElementById("sp_name").value = "";
       document.getElementById("sp_role").value = "";
       document.getElementById("sp_bio").value = "";
+            document.getElementById("sp_role_sw").value = "";
+      document.getElementById("sp_bio_sw").value = "";
       document.getElementById("sp_photo").value = "";
       msg.textContent = "Speaker added.";
     } catch (error) {

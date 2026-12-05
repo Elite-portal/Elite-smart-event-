@@ -66,6 +66,7 @@
     const time = document.getElementById("pg_time").value;
     const title = document.getElementById("pg_title").value.trim();
     const speaker = document.getElementById("pg_speaker").value.trim();
+          document.getElementById("pg_title_sw").value = "";
 
     if (time === "" || title === "") {
       msg.textContent = "Please choose a time and write the activity.";
@@ -75,7 +76,12 @@
     msg.textContent = "Saving...";
 
     try {
-      await eventRef().collection("programme").add({ time: time, title: title, speaker: speaker });
+            await eventRef().collection("programme").add({
+        time: time,
+        title: title,
+        title_sw: document.getElementById("pg_title_sw").value.trim(),
+        speaker: speaker
+      });
       document.getElementById("pg_title").value = "";
       document.getElementById("pg_speaker").value = "";
       msg.textContent = "Added to the agenda.";

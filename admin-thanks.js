@@ -14,6 +14,7 @@
       const e = doc.exists ? doc.data() : {};
       endedSel.value = e.ended === "yes" ? "yes" : "";
       message.value = e.thankYouMessage || "";
+            document.getElementById("ty_message_sw").value = e.thankYouMessage_sw || "";
     } catch (error) {
       msg.textContent = "Error: " + error.message;
     }
@@ -24,7 +25,8 @@
     try {
       await eventRef().set({
         ended: endedSel.value,
-        thankYouMessage: message.value.trim()
+                thankYouMessage: message.value.trim(),
+        thankYouMessage_sw: document.getElementById("ty_message_sw").value.trim()
       }, { merge: true });
       msg.textContent = endedSel.value === "yes"
         ? "Saved. Guests now see the thank-you screen."

@@ -31,10 +31,78 @@
 
     <div id="eventsArea" style="display:none">
             <div class="card">
+        <h2>Check-in Overview</h2>
+        <p id="ci_summary" style="font-size:1.3em;font-weight:bold"></p>
+        <div id="ci_stats"></div>
+        <button id="ci_exportBtn">Export Attendance Report (CSV)</button>
+        <p id="ci_msg"></p>
+        <h3>Guests</h3>
+        <input type="text" id="ci_search" placeholder="Search by name, phone or guest ID">
+        <select id="ci_filter">
+          <option value="all">All guests</option>
+          <option value="in">Checked in</option>
+          <option value="out">Not checked in</option>
+          <option value="exception">Exceptions</option>
+        </select>
+        <div id="ci_list"></div>
+        <h3>Audit log</h3>
+        <button id="ci_logBtn">Refresh Audit Log</button>
+        <div id="ci_log"></div>
+            </div>
+            <div class="card">
+        <h2>Entrance Staff</h2>
+        <p>Create a login for each person at the entrance. They can only scan and check in guests for the events you choose.</p>
+        <input type="text" id="sf_name" placeholder="Staff name">
+        <input type="email" id="sf_email" placeholder="Staff email">
+        <input type="text" id="sf_password" placeholder="Temporary password (at least 6 characters)">
+        <select id="sf_role">
+          <option value="checkin">Check-in staff (scan and confirm entry)</option>
+          <option value="supervisor">Event supervisor (also approves exceptions)</option>
+        </select>
+        <p>Events this person may work at:</p>
+        <div id="sf_events"></div>
+        <button id="sf_createBtn">Create Staff Login</button>
+        <p id="sf_msg"></p>
+        <h3>Your staff</h3>
+        <div id="sf_list"></div>
+            </div>
+            <div class="card">
+        <h2>QR Invitations</h2>
+        <p id="ps_summary"></p>
+        <button id="ps_createBtn">Create Missing Passes</button>
+        <button id="ps_refreshBtn" style="margin-top:10px">Refresh</button>
+        <p>Country code for WhatsApp numbers that start with 0 (Tanzania is 255):</p>
+        <input type="text" id="ps_cc" value="255">
+        <input type="text" id="ps_search" placeholder="Search by name, phone or guest ID">
+        <p id="ps_msg"></p>
+        <div id="ps_viewer"></div>
+        <div id="ps_list"></div>
+            </div>
+            <div class="card">
+        <h2>Event Link</h2>
+        <p id="cl_status"></p>
+        <button id="cl_closeBtn">Close the Event Link Now</button>
+        <button id="cl_openBtn" style="margin-top:10px">Reopen the Event Link</button>
+        <p>Or close it automatically at:</p>
+        <input type="datetime-local" id="cl_auto">
+        <button id="cl_saveAutoBtn">Save Auto-Close Time</button>
+        <button id="cl_removeAutoBtn" style="margin-top:10px">Remove Auto-Close</button>
+        <p id="cl_msg"></p>
+            </div>
+            <div class="card">
+        <h2>Website Address</h2>
+        <p id="df_current"></p>
+        <p>Guests who open the plain website address, without a QR code or link, see the default event.</p>
+        <button id="df_setBtn">Make This the Default Event</button>
+        <button id="df_clearBtn" style="margin-top:10px">Clear Default Event</button>
+        <p id="df_msg"></p>
+            </div>
+            <div class="card">
         <h2>Speakers</h2>
         <input type="text" id="sp_name" placeholder="Speaker name">
         <input type="text" id="sp_role" placeholder="Role (e.g. Master of Ceremonies)">
         <textarea id="sp_bio" rows="3" maxlength="300" placeholder="Short introduction (optional)"></textarea>
+                      <textarea id="sp_bio_sw" rows="3" maxlength="300" placeholder="Short introduction in Kiswahili (optional)"></textarea>
         <p>Photo (optional):</p>
         <input type="file" id="sp_photo" accept="image/*">
         <button id="sp_addBtn">Add Speaker</button>
@@ -45,6 +113,7 @@
         <h2>Post Announcement</h2>
         <p id="an_current"></p>
         <textarea id="an_text" rows="3" maxlength="300" placeholder="Write an announcement for all guests..."></textarea>
+                      <textarea id="an_text_sw" rows="3" maxlength="300" placeholder="Kiswahili version (optional)"></textarea>
         <button id="an_postBtn">Post to Guests</button>
         <button id="an_clearBtn" style="margin-top:10px">Clear Announcement</button>
         <p id="an_msg"></p>
@@ -66,6 +135,7 @@
           <option value="yes">Event ended: show the thank-you</option>
         </select>
         <textarea id="ty_message" rows="4" placeholder="Your thank-you message to guests"></textarea>
+                      <textarea id="ty_message_sw" rows="4" placeholder="Thank-you message in Kiswahili (optional)"></textarea>
         <button id="ty_saveBtn">Save Thank You</button>
         <p id="ty_msg"></p>
         <h3>Share with guests</h3>
@@ -96,7 +166,9 @@
         <h2>Agenda</h2>
         <input type="time" id="pg_time">
         <input type="text" id="pg_title" placeholder="Activity (e.g. Bride entrance)">
+                      <input type="text" id="pg_title_sw" placeholder="Activity in Kiswahili (optional)">
         <input type="text" id="pg_speaker" placeholder="Speaker or MC (optional)">
+                      <input type="text" id="sp_role_sw" placeholder="Role in Kiswahili (optional)">
         <button id="pg_addBtn">Add to Agenda</button>
         <p id="pg_msg"></p>
         <div id="pg_list"></div>
@@ -212,6 +284,13 @@
                 <textarea id="ev_menu" rows="6" placeholder="Menu, one course per line:&#10;Starters: Samosas, Spring rolls&#10;Main course: Grilled chicken, Pilau rice&#10;Dessert: Wedding cake&#10;Drinks: Water, Juice"></textarea>
         <input type="text" id="ev_welcomeLine" placeholder="Welcome line (e.g. You're warmly invited to celebrate our special day)">
         <input type="text" id="ev_welcomeNote" placeholder="Seat message (e.g. Your seat is ready. We look forward to seeing you.)">
+                <p>Kiswahili versions (optional; leave empty to show the English text):</p>
+        <input type="text" id="ev_welcomeLine_sw" placeholder="Welcome line in Kiswahili">
+        <input type="text" id="ev_welcomeNote_sw" placeholder="Seat message in Kiswahili">
+        <input type="text" id="ev_parking_sw" placeholder="Parking info in Kiswahili">
+        <input type="text" id="ev_dressCode_sw" placeholder="Dress code in Kiswahili">
+        <textarea id="ev_dressDetails_sw" rows="3" placeholder="Dress code instructions in Kiswahili"></textarea>
+        <textarea id="ev_menu_sw" rows="5" placeholder="Menu in Kiswahili, one course per line"></textarea>
                 <select id="ev_languageMode">
           <option value="">Languages: English and Kiswahili (guests can switch)</option>
           <option value="en">Languages: English only</option>
@@ -221,6 +300,14 @@
           <option value="">Default language: English</option>
           <option value="sw">Default language: Kiswahili</option>
         </select>
+                <select id="ev_qrRecovery">
+          <option value="">QR recovery: guests can get their QR back with name and phone</option>
+          <option value="no">QR recovery: only through the personal link I send</option>
+                </select>
+                <select id="ev_selfCheckIn">
+          <option value="">Check-in: guests can confirm their own arrival (until staff scanning is ready)</option>
+          <option value="no">Check-in: staff scan only</option>
+                </select>
                 <select id="ev_showTablemates">
           <option value="">Show "Your Tablemates" to guests</option>
           <option value="no">Hide tablemates from guests</option>
@@ -297,16 +384,22 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="firebase-config.js?v=4"></script>
-  <script src="nav.js?v=4"></script>
-    <script src="admin.js?v=4"></script>
-  <script src="admin-dress.js?v=5"></script>
-    <script src="admin-speakers.js?v=14"></script>
-    <script src="admin-programme.js?v=6"></script>
-    <script src="admin-announce.js?v=13"></script>
-    <script src="admin-dashboard.js?v=7"></script>
-    <script src="admin-feedback.js?v=8"></script>
-    <script src="admin-thanks.js?v=9"></script>
-    <script src="admin-report.js?v=10"></script>
-    <script src="admin-tabs.js?v=12"></script>
+  <script src="nav.js?v=23"></script>
+    <script src="admin.js?v=23"></script>
+  <script src="admin-dress.js?v=23"></script>
+    <script src="admin-speakers.js?v=23"></script>
+    <script src="admin-programme.js?v=23"></script>
+    <script src="admin-announce.js?v=23"></script>
+    <script src="admin-dashboard.js?v=23"></script>
+    <script src="admin-feedback.js?v=23"></script>
+    <script src="admin-thanks.js?v=23"></script>
+    <script src="admin-report.js?v=23"></script>
+    <script src="admin-default.js?v=23"></script>
+    <script src="admin-closing.js?v=23"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <script src="admin-passes.js?v=23"></script>
+    <script src="admin-staff.js?v=26"></script>
+    <script src="admin-checkin.js?v=27"></script>
+    <script src="admin-tabs.js?v=20"></script>
 </body>
 </html>

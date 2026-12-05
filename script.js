@@ -1,13 +1,36 @@
 /* ---------- Event ---------- */
 
 const params = new URLSearchParams(window.location.search);
-const DEFAULT_EVENT = "mary-john-s-wedding-8gbb";
-const eventId = params.get("event") || DEFAULT_EVENT;
+let eventId = params.get("event") || "";
 
-function eventRef() {
+ function eventRef() {
   return db.collection("events").doc(eventId);
-}
+ }
 
+
+let eventPromise = null;
+
+function resolveEvent() {
+  if (eventPromise) {
+    return eventPromise;
+  }
+
+  eventPromise = (async function () {
+    if (!eventId) {
+      try {
+        const doc = await db.collection("events").doc("_default").get();
+        if (doc.exists && doc.data().eventId) {
+          eventId = doc.data().eventId;
+        }
+      } catch (error) {
+        // no default event is set
+      }
+    }
+    return eventId;
+  })();
+
+  return eventPromise;
+}
 /* ---------- Page elements ---------- */
 
 const findCard = document.getElementById("findCard");
@@ -43,7 +66,8 @@ const helpCard = document.getElementById("helpCard");
 const helpList = document.getElementById("helpList");
 
 const sections = {
-    seat: [welcomeCard, homeCard, tableCard],
+    welcome: [welcomeCard, homeCard],
+access: [document.getElementById("passCard"), tableCard],
   news: [newsCard],
     feedback: [feedbackCard],
       programme: [programmeCard, speakersCard],
@@ -171,12 +195,14 @@ async function loadDesign() {
 /* ---------- Welcome screen and check-in ---------- */
 
 function showArrival(g) {
+    setStatus(g);
   if (g.arrived) {
     arriveBtn.style.display = "none";
     arriveResult.textContent = "You have already checked in.";
   } else {
-    arriveBtn.style.display = "block";
-    arriveResult.textContent = "";
+        const staffOnly = eventData && eventData.selfCheckIn === "no";
+    arriveBtn.style.display = staffOnly ? "none" : "block";
+    arriveResult.textContent = staffOnly ? "Check-in is done by our staff at the entrance." : "";
   }
 }
 
@@ -195,7 +221,7 @@ async function showWelcome(g) {
   catPill.textContent = cat;
   catPill.style.display = cat ? "inline-block" : "none";
   document.getElementById("wEvent").textContent = e.eventName || "";
-  document.getElementById("wLine").textContent = e.welcomeLine || "You're warmly invited to celebrate this special day.";
+  document.getElementById("wLine").textContent = pick(e, "welcomeLine") || "You're warmly invited to celebrate this special day.";
 
   const pill = document.getElementById("wDate");
   pill.textContent = e.date || "";
@@ -204,7 +230,7 @@ async function showWelcome(g) {
     document.getElementById("wSeat").textContent = Number(g.seat) > 0
     ? tableLabel(g.table) + " • Seat " + g.seat
     : "Seat to be announced";
-  document.getElementById("wNote").textContent = e.welcomeNote || "Your seat is ready. We look forward to seeing you.";
+  document.getElementById("wNote").textContent = pick(e, "welcomeNote") || "Your seat is ready. We look forward to seeing you.";
 
   showArrival(g);
     applyThankYou(g, e);
@@ -221,6 +247,7 @@ arriveBtn.addEventListener("click", async function () {
     });
     if (currentGuest) {
       currentGuest.arrived = true;
+            setStatus(currentGuest);
     }
     arriveBtn.style.display = "none";
     arriveResult.textContent = "Thank you! You are checked in.";
@@ -312,15 +339,15 @@ async function renderEvent() {
     eventBody.appendChild(p);
     count++;
   }
-  if (addLine(eventBody, "Parking", e.parking)) {
+  if (addLine(eventBody, "Parking", pick(e, "parking"))) {
     count++;
   }
-  if (addLine(eventBody, "Dress code", e.dressCode)) {
+  if (addLine(eventBody, "Dress code", pick(e, "dressCode"))) {
     count++;
   }
-    if (e.dressDetails) {
+    if (pick(e, "dressDetails")) {
     const p = document.createElement("p");
-    p.textContent = e.dressDetails;
+    p.textContent = pick(e, "dressDetails");
     eventBody.appendChild(p);
     count++;
   }
@@ -568,6 +595,7 @@ document.getElementById("helpBtn").addEventListener("click", async function () {
 /* ---------- Navigation menu ---------- */
 
 function showTab(name) {
+    currentTab = name;
   Object.keys(sections).forEach(function (key) {
     sections[key].forEach(function (el) {
             const hide = el === tableCard && !tablematesOn;
@@ -575,7 +603,10 @@ function showTab(name) {
     });
   });
 
-  if (name === "seat") {
+    if (name === "access") {
+    renderPass();
+    }
+    if (name === "access") {
     loadTable();
   }
   if (name === "news") {
@@ -600,18 +631,11 @@ function showTab(name) {
     loadWishes();
   }
 }
+const guestNav = createAreaNav(showTab);
 
-const guestNav = createNav([
-  { id: "seat", label: "Seat" },
-  { id: "event", label: "Event" },
-  { id: "programme", label: "Agenda" },
-  { id: "menu", label: "Menu" },
-  { id: "news", label: "News" },
-  { id: "photos", label: "Photos" },
-  { id: "wishes", label: "Wishes" },
-  { id: "help", label: "Help" },
-  { id: "feedback", label: "Rate us" }
-], showTab);
+function newsButton() {
+  return document.querySelector('.bottombar button[data-area="info"]');
+}
 
 function hideAllSections() {
   Object.keys(sections).forEach(function (key) {
@@ -626,6 +650,11 @@ function hideAllSections() {
 findBtn.addEventListener("click", async function () {
   const name = guestName.value.trim();
   const phone = guestPhone.value.trim();
+    await resolveEvent();
+  if (!eventId) {
+    result.textContent = "No event is open right now.";
+    return;
+  }
 
   if (name === "" || phone === "") {
     result.textContent = "Please enter your name and phone number.";
@@ -667,7 +696,9 @@ findBtn.addEventListener("click", async function () {
     guestNav.show();
     guestNav.select("seat");
   } catch (error) {
-    result.textContent = "Error: " + error.message;
+        result.textContent = error && error.code === "permission-denied"
+      ? "This event link is closed. Thank you for celebrating with us."
+      : "Error: " + error.message;
   }
 });
 
@@ -684,7 +715,7 @@ document.getElementById("notYouBtn").addEventListener("click", function () {
   guestPhone.value = "";
 });
 
-loadDesign();
+resolveEvent().then(loadDesign);
 /* ---------- Photo gallery with guest uploads ---------- */
 
 function resizeImage(file, maxSize) {
@@ -863,7 +894,7 @@ async function renderMenu() {
   const e = await getEventData(true);
   menuBody.innerHTML = "";
 
-  const lines = String(e.menu || "").split("\n");
+  const lines = String(pick(e, "menu")).split("\n");
   let count = 0;
 
   lines.forEach(function (line) {
@@ -966,7 +997,7 @@ function startProgramme() {
   programmeUnsub = eventRef().collection("programme").onSnapshot(function (snapshot) {
     programmeItems = [];
     snapshot.forEach(function (doc) {
-      programmeItems.push(doc.data());
+            programmeItems.push(itemWithLang(doc.data()));
     });
     programmeItems.sort(function (a, b) {
       return minutesOf(a.time) - minutesOf(b.time);
@@ -1054,7 +1085,7 @@ function applyThankYou(g, e) {
 
   document.getElementById("wGreeting").textContent = "Thank you";
   document.getElementById("wName").textContent = "Thank you, " + first + "! 🎉";
-  document.getElementById("wLine").textContent = e.thankYouMessage || "Thank you for celebrating with us! Your presence made the day unforgettable.";
+  document.getElementById("wLine").textContent = pick(e, "thankYouMessage") || "Thank you for celebrating with us! Your presence made the day unforgettable.";
 
   box.style.display = "none";
   actions.style.display = "block";
@@ -1215,7 +1246,7 @@ function lastSeen() {
 
 function newsButton() {
   return Array.from(document.querySelectorAll(".navbar button")).find(function (b) {
-        return b.textContent.indexOf("News") !== -1 || b.textContent.indexOf("Habari") !== -1;
+    return b.textContent.indexOf("News") !== -1 || b.textContent.indexOf("Habari") !== -1;
   });
 }
 
@@ -1346,7 +1377,8 @@ function startAnnouncements() {
   announceUnsub = eventRef().collection("assets").doc("announcement").onSnapshot(function (doc) {
     const d = doc.exists ? doc.data() : {};
     const ms = d.at && d.at.toMillis ? d.at.toMillis() : 0;
-    const text = d.text || "";
+        announcementRaw = d;
+    const text = pick(d, "text");
     const firstLoad = !announceReady;
 
     announceReady = true;
@@ -1517,4 +1549,144 @@ async function loadGallery() {
   } catch (error) {
     galleryResult.textContent = "Could not load photos.";
   }
+}
+/* ---------- Attendance status line ---------- */
+
+function setStatus(g) {
+  const el = document.getElementById("wStatus");
+  if (!el) {
+    return;
+  }
+
+  if (g.arrived) {
+    let when = "";
+    if (g.arrivedAt && g.arrivedAt.toDate) {
+      when = " at " + g.arrivedAt.toDate().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    el.textContent = "Attendance: Checked in" + when;
+  } else {
+    el.textContent = "Attendance: Not checked in yet";
+  }
+}
+/* ---------- Content in two languages ---------- */
+
+let currentTab = "";
+let announcementRaw = null;
+
+function pick(obj, field) {
+  const en = obj[field];
+  const sw = obj[field + "_sw"];
+
+  if (I18N.lang === "sw") {
+    return sw || en || "";
+  }
+  return en || sw || "";
+}
+
+function refreshContent() {
+  if (!currentGuest) {
+    return;
+  }
+
+  if (announcementRaw) {
+    announcement.text = pick(announcementRaw, "text");
+  }
+
+  showWelcome(currentGuest);
+    if (typeof renderProgramme === "function") {
+    renderProgramme();
+  }
+  if (typeof updateHomeNow === "function") {
+    updateHomeNow();
+  }
+  if (typeof renderSpeakers === "function") {
+    renderSpeakers();
+  }
+
+  if (currentTab) {
+    showTab(currentTab);
+  }
+}
+/* ---------- Agenda and speakers in two languages ---------- */
+
+function itemWithLang(d) {
+  const copy = Object.assign({}, d);
+  Object.defineProperty(copy, "title", {
+    get: function () {
+      return pick(d, "title");
+    },
+    enumerable: true
+  });
+  return copy;
+}
+
+let speakersList = [];
+
+function renderSpeakers() {
+  const body = document.getElementById("speakersBody");
+  body.innerHTML = "";
+
+  if (speakersList.length === 0) {
+    const p = document.createElement("p");
+    p.textContent = "Speakers will be announced soon.";
+    body.appendChild(p);
+    return;
+  }
+
+  speakersList.forEach(function (s) {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;align-items:center;gap:12px;text-align:left;margin:14px 0";
+
+    if (s.photo) {
+      const img = document.createElement("img");
+      img.src = s.photo;
+      img.style.cssText = "width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none";
+      row.appendChild(img);
+    }
+
+    const info = document.createElement("div");
+
+    const name = document.createElement("p");
+    name.style.cssText = "margin:0;font-weight:bold";
+    name.textContent = s.name;
+    info.appendChild(name);
+
+    const roleText = pick(s, "role");
+    if (roleText) {
+      const role = document.createElement("p");
+      role.style.cssText = "margin:2px 0";
+      role.textContent = roleText;
+      info.appendChild(role);
+    }
+
+    const bioText = pick(s, "bio");
+    if (bioText) {
+      const bio = document.createElement("p");
+      bio.style.cssText = "margin:2px 0;opacity:0.8;font-size:0.9em";
+      bio.textContent = bioText;
+      info.appendChild(bio);
+    }
+
+    row.appendChild(info);
+    body.appendChild(row);
+  });
+}
+
+function startSpeakers() {
+  if (speakersUnsub) {
+    return;
+  }
+
+  speakersUnsub = eventRef().collection("speakers").onSnapshot(function (snap) {
+    speakersList = [];
+    snap.forEach(function (doc) {
+      speakersList.push(doc.data());
+    });
+    speakersList.sort(function (a, b) {
+      return (a.order || 0) - (b.order || 0);
+    });
+    renderSpeakers();
+  }, function () {
+    document.getElementById("speakersBody").textContent = "Could not load the speakers.";
+  });
 }

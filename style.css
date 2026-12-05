@@ -307,3 +307,156 @@ h1, h2, h3 {
   border-radius: 50%;
   background-color: #e53935;
 }
+/* ---------- Bottom navigation (guest) ---------- */
+
+.bottombar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background-color: var(--bg);
+  border-top: 1px solid var(--accent);
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+
+.bottombar button {
+  flex: 1;
+  width: auto;
+  position: relative;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--accent);
+  padding: 8px 2px;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.2;
+}
+
+.bottombar .ico {
+  display: block;
+  font-size: 22px;
+  margin-bottom: 2px;
+}
+
+.bottombar button.active {
+  background-color: var(--accent);
+  color: var(--button-text);
+}
+
+body.has-bottom {
+  padding-bottom: 100px;
+}
+
+.subbar {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 8px 0;
+}
+
+.subtab {
+  width: auto;
+  flex: none;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: bold;
+  background-color: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.subtab.active {
+  background-color: var(--accent);
+  color: var(--button-text);
+}
+/* ---------- Type scale and compact welcome ---------- */
+
+body {
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: 2.3em;
+}
+
+h2 {
+  font-size: 1.35em;
+  margin: 0 0 12px;
+}
+
+h3 {
+  font-size: 1.1em;
+  margin: 16px 0 8px;
+}
+
+p {
+  margin: 8px 0;
+}
+
+p:empty {
+  display: none;
+}
+
+button {
+  font-size: 1em;
+}
+
+.card {
+  padding: 20px 18px;
+  margin: 22px auto;
+}
+
+.welcome h2 {
+  font-size: 1.6em;
+  margin: 4px 0 10px;
+}
+
+.welcome h3 {
+  font-size: 1.15em;
+  margin: 12px 0 6px;
+}
+
+.kicker {
+  font-size: 0.8em;
+}
+
+.pill {
+  font-size: 0.85em;
+}
+
+.divider {
+  margin: 8px auto;
+}
+
+.seatbox {
+  padding: 12px 10px;
+  margin: 12px 0;
+}
+
+.seatlabel {
+  font-size: 0.75em;
+  margin: 0 0 2px;
+}
+
+.seatbig {
+  font-size: 1.5em;
+  margin: 2px 0 6px;
+}
+
+.small {
+  font-size: 0.85em;
+  opacity: 0.85;
+  margin: 4px 0;
+}
+
+.tiles button {
+  font-size: 0.95em;
+}
+
+.footer {
+  font-size: 0.75em;
+}

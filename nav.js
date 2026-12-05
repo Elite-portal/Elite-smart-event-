@@ -18,7 +18,10 @@ const NAV_ICONS = {
     events: "📁",
   registration: "📝",
   agenda: "🗓️",
-  gallery: "📷"
+    gallery: "📷",
+    qr: "🎫",
+    staff: "🛡️",
+  checkin: "✅"
 };
 
 function createNav(items, onSelect) {

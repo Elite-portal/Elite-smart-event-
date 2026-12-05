@@ -21,9 +21,14 @@
     msg.textContent = "Posting...";
 
     try {
-      await ref().set({ text: text, at: firebase.firestore.FieldValue.serverTimestamp() });
+            await ref().set({
+        text: text,
+        text_sw: document.getElementById("an_text_sw").value.trim(),
+        at: firebase.firestore.FieldValue.serverTimestamp()
+      });
       await eventRef().set({ announcement: text }, { merge: true });
       box.value = "";
+            document.getElementById("an_text_sw").value = "";
       msg.textContent = "Posted. Guests with the page open see it now.";
     } catch (error) {
       msg.textContent = "Error: " + error.message;

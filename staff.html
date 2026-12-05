@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ELITE - Staff Check-in</title>
+  <link rel="stylesheet" href="style.css?v=25">
+</head>
+<body>
+  <h1>ELITE</h1>
+  <p>Staff Check-in</p>
+
+  <div id="stLogin" class="card">
+    <h2>Staff Login</h2>
+    <input type="email" id="stEmail" placeholder="Email">
+    <input type="password" id="stPassword" placeholder="Password">
+    <button id="stLoginBtn">Log In</button>
+    <p id="stLoginMsg"></p>
+  </div>
+
+  <div id="stMain" style="display:none">
+
+    <div class="card">
+      <h2>Entrance</h2>
+      <select id="stEvent"></select>
+      <p id="stWho" class="small"></p>
+      <button id="stScanBtn" style="font-size:1.4em;padding:24px 10px">📷 Scan Guest QR</button>
+      <h3>Or search</h3>
+      <input type="text" id="stSearch" placeholder="Name, Guest ID or phone">
+      <button id="stSearchBtn">Search</button>
+      <p id="stMsg"></p>
+      <div id="stResults"></div>
+    </div>
+
+    <div id="stScanner" class="card" style="display:none">
+      <video id="stVideo" playsinline muted style="width:100%;border-radius:12px;background:#000"></video>
+      <p>Point the camera at the guest's QR code.</p>
+      <button id="stStopBtn">Stop Scanner</button>
+    </div>
+
+    <div id="stResultCard" class="card" style="display:none">
+      <div id="stVerdict"></div>
+      <div id="stDetails"></div>
+      <button id="stConfirmBtn" style="display:none;font-size:1.3em;padding:20px 10px">Confirm Guest Entry</button>
+            <button id="stExceptionBtn" style="display:none;margin-top:12px">Approve Exception Entry</button>
+      <button id="stBackBtn" style="margin-top:12px">Scan Next Guest</button>
+    </div>
+
+    <div class="card">
+      <button id="stLogout">Log Out</button>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+  <script src="firebase-config.js?v=27"></script>
+  <script src="staff.js?v=27"></script>
+</body>
+</html>

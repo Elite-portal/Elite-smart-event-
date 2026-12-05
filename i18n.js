@@ -127,6 +127,9 @@ function setLanguage(lang, save) {
   }
 
   translateNode(document.body);
+    if (typeof refreshContent === "function") {
+    refreshContent();
+    }
   paintSwitcher();
 }
 
